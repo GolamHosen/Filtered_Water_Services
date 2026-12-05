@@ -15,6 +15,9 @@ function getPool(): Pool {
     globalForDb.__arenaNextJsPostgresqlPool = new Pool({
       connectionString: databaseUrl,
       ssl: { rejectUnauthorized: false },
+      max: process.env.VERCEL ? 5 : 10,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 10_000,
     });
   }
   return globalForDb.__arenaNextJsPostgresqlPool;
@@ -22,6 +25,7 @@ function getPool(): Pool {
 
 export const pool: Pool = new Proxy({} as Pool, {
   get(_target, prop) {
+    if (prop === "then") return undefined;
     const p = getPool();
     const val = Reflect.get(p, prop, p);
     return typeof val === "function" ? val.bind(p) : val;
@@ -37,6 +41,7 @@ function getDb(): NodePgDatabase {
 
 export const db: NodePgDatabase = new Proxy({} as NodePgDatabase, {
   get(_target, prop) {
+    if (prop === "then") return undefined;
     const instance = getDb();
     const val = Reflect.get(instance, prop, instance);
     return typeof val === "function" ? val.bind(instance) : val;
