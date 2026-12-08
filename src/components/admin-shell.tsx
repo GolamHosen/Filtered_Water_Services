@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { logoutStaffAction } from "@/app/admin/(panel)/actions";
 import { LiveOrderNotifier } from "@/components/live-order-notifier";
+import { MobileAdminNav } from "@/components/mobile-nav";
 
 export type NavBadges = {
   newOrders: number;
@@ -103,7 +105,14 @@ export function AdminShell({
     <div className="flex h-full flex-col bg-white">
       <div className="border-b border-slate-200 px-4 py-3.5">
         <Link href="/admin" onClick={() => setOpen(false)} className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-600 text-lg text-white shadow-sm">💧</span>
+          <Image
+            src="/logo.png"
+            alt={businessName}
+            width={40}
+            height={40}
+            priority
+            className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-white object-cover shadow-xs"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-slate-900">{businessName}</p>
             <p className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -197,38 +206,38 @@ export function AdminShell({
       {/* Main Column */}
       <div className="lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
-            <div className="flex items-center gap-2.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-label="মেনু খুলুন"
-                className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
+                className="min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-5 w-5">
                   <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
-              <div className="hidden sm:block">
-                <p className="text-xs font-medium text-slate-500">{todayLabel}</p>
+              <div>
+                <p className="text-xs font-medium text-slate-600">{todayLabel}</p>
               </div>
             </div>
 
             {/* Quick Customer Search */}
-            <form action="/admin/customers" method="GET" className="flex-1 max-w-md">
+            <form action="/admin/customers" method="GET" className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">
               <div className="relative">
                 <input
                   name="q"
                   type="search"
                   placeholder="গ্রাহক খুঁজুন (নাম / মোবাইল / ঠিকানা)…"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                  className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-base text-slate-900 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-100 sm:min-h-0 sm:text-sm"
                 />
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={2}
-                  className="pointer-events-none absolute top-2 left-2.5 h-4 w-4 text-slate-400"
+                  className="pointer-events-none absolute top-2.5 left-2.5 h-4 w-4 text-slate-400 sm:top-2"
                 >
                   <circle cx="11" cy="11" r="7" />
                   <path strokeLinecap="round" d="m20 20-3.5-3.5" />
@@ -236,7 +245,7 @@ export function AdminShell({
               </div>
             </form>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <LiveOrderNotifier initialUnread={badges.unreadNotifications} />
               <Link href="/admin/orders/new" className="btn btn-primary btn-sm whitespace-nowrap">
                 + অর্ডার
@@ -248,8 +257,17 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl px-4 py-5">{children}</main>
+        <main className="mx-auto max-w-7xl px-3 py-4 pb-24 sm:px-4 sm:py-5 lg:pb-6">{children}</main>
       </div>
+
+      <MobileAdminNav
+        badges={{
+          newOrders: badges.newOrders,
+          todayPending: badges.todayPending,
+          unreadNotifications: badges.unreadNotifications,
+        }}
+        onOpenMenu={() => setOpen(true)}
+      />
     </div>
   );
 }

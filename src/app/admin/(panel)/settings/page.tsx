@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field, PageTitle } from "@/components/ui";
 import { allowDirectOrder, requireAdmin } from "@/lib/auth";
+import { getCloudinaryStatus } from "@/lib/cloudinary";
 import { bn } from "@/lib/constants";
 import { dailyCap, getAreas, getSettings, rawJarCapacity } from "@/lib/settings";
 import { getWhatsappPublicStatus } from "@/lib/whatsapp";
@@ -13,6 +14,7 @@ export default async function SettingsPage() {
   await requireAdmin();
   const [s, areaList] = await Promise.all([getSettings(), getAreas()]);
   const waStatus = getWhatsappPublicStatus();
+  const cldStatus = getCloudinaryStatus();
   const n = (name: string, label: string, value: number | null, hint?: string, min = 0) => (
     <Field label={label} hint={hint}>
       <input name={name} type="number" min={min} defaultValue={value ?? ""} className="input" />
@@ -137,9 +139,23 @@ export default async function SettingsPage() {
           <span className={`rounded-full px-3 py-1 font-semibold ${waStatus.configured ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
             {waStatus.configured ? `✔ ${waStatus.label}` : "ℹ WhatsApp সিমুলেটেড মোড (API কী যুক্ত করুন)"}
           </span>
+          <span className={`rounded-full px-3 py-1 font-semibold ${cldStatus.configured ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
+            {cldStatus.configured ? `✔ Cloudinary সংযুক্ত (${cldStatus.cloudName})` : "ℹ Cloudinary সেট করা নেই (লোকাল স্টোরেজ)"}
+          </span>
           <span className={`rounded-full px-3 py-1 font-semibold ${allowDirectOrder() ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800"}`}>
             {allowDirectOrder() ? "ℹ সরাসরি অর্ডার চালু (ওটিপি ছাড়া)" : "✔ ওটিপি লগইন বাধ্যতামূলক"}
           </span>
+        </div>
+        <div className="mb-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+          <p className="font-bold text-slate-900">Cloudinary পানির রিপোর্ট আপলোড সেটআপ (.env / Vercel):</p>
+          <p>
+            <code className="rounded bg-white px-1">CLOUDINARY_URL</code> অথবা আলাদাভাবে{" "}
+            <code className="rounded bg-white px-1">CLOUDINARY_CLOUD_NAME</code>,{" "}
+            <code className="rounded bg-white px-1">CLOUDINARY_API_KEY</code> ও{" "}
+            <code className="rounded bg-white px-1">CLOUDINARY_API_SECRET</code> যুক্ত করুন (ঐচ্ছিক ফোল্ডার:{" "}
+            <code className="rounded bg-white px-1">CLOUDINARY_FOLDER</code>)। PDF রিপোর্টের জন্য Cloudinary Console → Settings → Security-তে{" "}
+            <b>Allow delivery of PDF and ZIP files</b> চালু রাখুন।
+          </p>
         </div>
         <div className="mb-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
           <p className="font-bold text-slate-900">WhatsApp API সেটআপ (পরিবেশ ভেরিয়েবল / .env):</p>

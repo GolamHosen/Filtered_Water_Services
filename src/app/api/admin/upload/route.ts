@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { getStaff } from "@/lib/auth";
+import { cloudinaryConfigured, uploadReportToCloudinary } from "@/lib/cloudinary";
 import {
   detectReportFileType,
   MAX_REPORT_UPLOAD_BYTES,
@@ -41,6 +42,33 @@ export async function POST(req: Request) {
     );
   }
 
+  if (cloudinaryConfigured()) {
+    const cloudRes = await uploadReportToCloudinary({
+      buffer: buf,
+      fileName: file.name,
+      mime: detected.mime,
+      ext: detected.ext,
+    });
+    if (!cloudRes.ok) {
+      return Response.json({ error: cloudRes.error }, { status: 502 });
+    }
+    return Response.json({
+      url: cloudRes.url,
+      name: `${sanitizeReportBaseName(file.name)}.${detected.ext}`,
+      storage: "cloudinary",
+    });
+  }
+
+  if (process.env.VERCEL) {
+    return Response.json(
+      {
+        error:
+          "Vercel সার্ভারে ফাইল সংরক্ষণ করতে Cloudinary সেটআপ করুন (CLOUDINARY_URL অথবা CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)।",
+      },
+      { status: 503 },
+    );
+  }
+
   const safeBase = sanitizeReportBaseName(file.name);
   const safeName = `${Date.now()}-${safeBase}.${detected.ext}`;
   const targetPath = safeContainedPath(REPORTS_STORAGE_DIR, safeName);
@@ -51,5 +79,5 @@ export async function POST(req: Request) {
   await mkdir(REPORTS_STORAGE_DIR, { recursive: true });
   await writeFile(targetPath, buf);
 
-  return Response.json({ url: `/api/reports/${encodeURIComponent(safeName)}`, name: safeName });
+  return Response.json({ url: `/api/reports/${encodeURIComponent(safeName)}`, name: safeName, storage: "local" });
 }

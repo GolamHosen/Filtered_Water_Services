@@ -11,20 +11,20 @@ export type WhatsappSendResult = {
 
 type InternalConfig =
   | {
-      provider: "meta_cloud";
-      token: string;
-      phoneNumberId: string;
-      version: string;
-      templateName: string;
-      templateLang: string;
-      useTemplate: boolean;
-    }
+    provider: "meta_cloud";
+    token: string;
+    phoneNumberId: string;
+    version: string;
+    templateName: string;
+    templateLang: string;
+    useTemplate: boolean;
+  }
   | { provider: "callmebot"; apiKey: string }
   | { provider: "twilio"; accountSid: string; authToken: string; from: string }
   | { provider: "webhook"; url: string; token: string }
   | { provider: "none" };
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const BN_DIGITS = "০১৭৩৫৮৩৫৩১৩";
 
 /**
  * Normalize a local BD mobile or international number into digits-only E.164
@@ -162,13 +162,13 @@ async function sendViaMetaCloud(
       language: { code: cfg.templateLang },
       ...(templateParams.length > 0
         ? {
-            components: [
-              {
-                type: "body",
-                parameters: templateParams.map((t) => ({ type: "text", text: t.slice(0, 1024) })),
-              },
-            ],
-          }
+          components: [
+            {
+              type: "body",
+              parameters: templateParams.map((t) => ({ type: "text", text: t.slice(0, 1024) })),
+            },
+          ],
+        }
         : {}),
     },
   });
@@ -355,15 +355,15 @@ async function sendViaWebhook(
 
     const res = hasPlaceholders
       ? await fetch(
-          cfg.url.replace("{to}", encodeURIComponent(toDigits)).replace("{message}", encodeURIComponent(message)),
-          { method: "GET", headers, signal: AbortSignal.timeout(8000) },
-        )
+        cfg.url.replace("{to}", encodeURIComponent(toDigits)).replace("{message}", encodeURIComponent(message)),
+        { method: "GET", headers, signal: AbortSignal.timeout(8000) },
+      )
       : await fetch(cfg.url, {
-          method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
-          body: JSON.stringify({ event: "new_order", to: toDigits, toE164: `+${toDigits}`, message, ...meta }),
-          signal: AbortSignal.timeout(8000),
-        });
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "new_order", to: toDigits, toE164: `+${toDigits}`, message, ...meta }),
+        signal: AbortSignal.timeout(8000),
+      });
 
     const text = (await res.text().catch(() => "")).trim();
     let msgId = "";

@@ -19,6 +19,7 @@ import { dispatchWhatsappForOrder, sendTestWhatsappNotification } from "@/lib/or
 import { allBalances, generateSubscriptionOrders, placeOrder } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
 import { sendSms } from "@/lib/sms";
+import { deleteCloudinaryReportIfUnreferenced } from "@/lib/cloudinary";
 import { deleteLocalReportIfUnreferenced, isSafeReportUrl } from "@/lib/uploads";
 import { normalizeWhatsappNumber } from "@/lib/whatsapp";
 
@@ -491,7 +492,12 @@ export async function deleteRow(table: keyof typeof DELETABLE, id: number) {
   await requireAdmin();
   if (table === "labTests") {
     const [removed] = await db.delete(labTests).where(eq(labTests.id, id)).returning({ fileUrl: labTests.fileUrl });
-    if (removed?.fileUrl) await deleteLocalReportIfUnreferenced(removed.fileUrl);
+    if (removed?.fileUrl) {
+      await Promise.all([
+        deleteLocalReportIfUnreferenced(removed.fileUrl),
+        deleteCloudinaryReportIfUnreferenced(removed.fileUrl),
+      ]);
+    }
     revalidatePath("/admin", "layout");
     revalidatePath("/quality");
     revalidatePath("/");

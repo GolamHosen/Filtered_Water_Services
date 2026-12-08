@@ -35,6 +35,7 @@ import {
   todayDhaka,
 } from "@/lib/constants";
 import { fetchObjections } from "@/lib/objections";
+import { getCloudinaryStatus } from "@/lib/cloudinary";
 import { fetchDashboardFeed, fetchNotificationCounts, resolveAdminWhatsappTarget } from "@/lib/order-notifications";
 import { allBalances, capacityInfo } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
@@ -148,6 +149,7 @@ export default async function Dashboard({
 
   const waConfig = getWhatsappPublicStatus();
   const targetWa = resolveAdminWhatsappTarget(s);
+  const cldStatus = getCloudinaryStatus();
 
   // Customer & balance aggregations
   const delReqCount = allCusts.filter((c) => c.deletionRequestedAt !== null).length;
@@ -708,6 +710,7 @@ export default async function Dashboard({
           today={today}
           defaultFilledJars={stock?.filledJars}
           defaultTankLitres={stock?.tankLitres}
+          cloudinaryActive={cldStatus.configured}
         />
       </div>
 

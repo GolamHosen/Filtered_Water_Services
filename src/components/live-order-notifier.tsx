@@ -449,7 +449,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
 
       {/* Live Floating Order Notification Toasts */}
       {toasts.length > 0 && (
-        <div className="fixed right-3 bottom-3 left-3 z-50 space-y-2 sm:left-auto sm:w-96" role="status" aria-live="polite">
+        <div className="fixed right-3 bottom-20 left-3 z-50 space-y-2 sm:left-auto sm:w-96 lg:bottom-4" role="status" aria-live="polite">
           {toasts.map((t) => (
             <div key={t.orderId} className="rounded-2xl border border-sky-300 bg-white p-3.5 shadow-xl ring-2 ring-sky-100">
               <div className="flex items-start justify-between gap-2">

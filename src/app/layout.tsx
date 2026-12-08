@@ -4,14 +4,20 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "নাচোল ২০ লিটার জার পানি — অর্ডার ও নিবন্ধন",
-  description: "নাচোল, চাঁপাইনবাবগঞ্জে ২০ লিটার জারের খাবার পানি — নিবন্ধন, অর্ডার ও হোম ডেলিভারি।",
+  description: "নাচোল, চাঁপাইনবাবগঞ্জে ২০ লিটার জারের বিশুদ্ধ খাবার পানি — নিবন্ধন, অর্ডার ও হোম ডেলিভারি।",
   applicationName: "নাচোল জার পানি",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "নাচোল জার পানি",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0284c7",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

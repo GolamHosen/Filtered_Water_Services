@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -23,7 +24,14 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
             <Link href="/admin/delivery" className="flex items-center gap-2 font-bold text-sky-800">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-white">💧</span>
+              <Image
+                src="/logo.png"
+                alt="লোগো"
+                width={36}
+                height={36}
+                priority
+                className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
+              />
               {`ডেলিভারি${staff.name ? ` — ${staff.name}` : ""}`}
             </Link>
             <form action={logoutStaffAction}>

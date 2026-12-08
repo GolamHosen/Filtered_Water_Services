@@ -11,12 +11,14 @@ const MAX_MB_BYTES = 10 * 1024 * 1024;
 type Props = {
   today: string;
   compact?: boolean;
+  cloudinaryActive?: boolean;
 };
 
 /** Inner form — remounted cleanly on submission success while keeping outer feedback visible. */
 function InnerLabForm({
   today,
   compact,
+  cloudinaryActive = false,
   onSuccess,
   onDirty,
 }: Props & { onSuccess: (message: string) => void; onDirty: () => void }) {
@@ -35,12 +37,14 @@ function InnerLabForm({
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadedUrl, setUploadedUrl] = useState("");
+  const [uploadStorage, setUploadStorage] = useState<"cloudinary" | "local" | "">("");
   const [uploadError, setUploadError] = useState("");
   const [mode, setMode] = useState<"upload" | "link">("upload");
 
   const clearUpload = useCallback(() => {
     setFileName(null);
     setUploadedUrl("");
+    setUploadStorage("");
     setUploadError("");
     if (fileRef.current) fileRef.current.value = "";
   }, []);
@@ -69,12 +73,14 @@ function InnerLabForm({
         const body = new FormData();
         body.append("file", file);
         const res = await fetch("/api/admin/upload", { method: "POST", body });
-        const data = (await res.json()) as { url?: string; error?: string };
+        const data = (await res.json()) as { url?: string; error?: string; storage?: "cloudinary" | "local" };
         if (!res.ok || data.error || !data.url) {
           setUploadError(data.error || "আপলোড ব্যর্থ হয়েছে।");
           setUploadedUrl("");
+          setUploadStorage("");
         } else {
           setUploadedUrl(data.url);
+          setUploadStorage(data.storage ?? "");
         }
       } catch {
         setUploadError("আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
@@ -148,6 +154,13 @@ function InnerLabForm({
           >
             🔗 বাহ্যিক লিংক
           </button>
+          <span
+            className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              cloudinaryActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+            }`}
+          >
+            {cloudinaryActive ? "☁️ Cloudinary সংযুক্ত" : "💾 লোকাল স্টোরেজ"}
+          </span>
         </div>
 
         {mode === "upload" ? (
@@ -169,7 +182,9 @@ function InnerLabForm({
             </label>
             {uploadedUrl && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-700">
-                <span>✓ আপলোড সম্পন্ন</span>
+                <span>
+                  {uploadStorage === "cloudinary" ? "✓ Cloudinary-তে আপলোড সম্পন্ন" : "✓ আপলোড সম্পন্ন"}
+                </span>
                 <span className="flex items-center gap-3">
                   <a href={uploadedUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-700 underline">
                     প্রিভিউ ↗
@@ -216,7 +231,7 @@ function InnerLabForm({
 }
 
 /** Upload + save lab quality report form; preserves confirmation notice after form reset. */
-export function LabTestUploadForm({ today, compact = false }: Props) {
+export function LabTestUploadForm({ today, compact = false, cloudinaryActive = false }: Props) {
   const [resetKey, setResetKey] = useState(0);
   const [successMsg, setSuccessMsg] = useState("");
 
@@ -246,6 +261,7 @@ export function LabTestUploadForm({ today, compact = false }: Props) {
         key={resetKey}
         today={today}
         compact={compact}
+        cloudinaryActive={cloudinaryActive}
         onSuccess={handleSuccess}
         onDirty={handleDirty}
       />

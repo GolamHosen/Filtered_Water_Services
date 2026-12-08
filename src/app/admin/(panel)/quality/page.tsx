@@ -6,7 +6,9 @@ import { ActionForm } from "@/components/action-form";
 import { LabTestUploadForm } from "@/components/lab-test-upload-form";
 import { Badge, Card, PageTitle, Table } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
+import { getCloudinaryStatus } from "@/lib/cloudinary";
 import { addDays, fmtDate, labelOf, LAB_RESULTS, SAMPLE_STAGES, todayDhaka } from "@/lib/constants";
+import { isCloudinaryReportUrl } from "@/lib/cloudinary";
 import { isLocalReportUrl, isSafeReportUrl } from "@/lib/uploads";
 import { addMaintenanceAction, deleteRow, markMaintenanceDoneAction, toggleLabPublic } from "../actions";
 
@@ -15,6 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function QualityAdminPage() {
   await requireAdmin();
   const today = todayDhaka();
+  const cld = getCloudinaryStatus();
   const [labs, maint] = await Promise.all([
     db.select().from(labTests).orderBy(desc(labTests.date), desc(labTests.id)).limit(50),
     db.select().from(maintenance).orderBy(maintenance.nextDueOn),
@@ -32,8 +35,24 @@ export default async function QualityAdminPage() {
         }
       />
 
-      <Card title="ল্যাব টেস্ট রেকর্ড ও রিপোর্ট আপলোড">
-        <LabTestUploadForm today={today} />
+      <Card
+        title="ল্যাব টেস্ট রেকর্ড ও রিপোর্ট আপলোড"
+        action={
+          <Badge tone={cld.configured ? "green" : "amber"}>
+            {cld.configured ? `☁️ Cloudinary সংযুক্ত (${cld.cloudName})` : "💾 লোকাল স্টোরেজ"}
+          </Badge>
+        }
+      >
+        {!cld.configured && (
+          <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+            Vercel বা ক্লাউড হোস্টিংয়ে স্থায়ীভাবে ফাইল আপলোড করতে <code className="rounded bg-amber-100 px-1">CLOUDINARY_URL</code> অথবা{" "}
+            <code className="rounded bg-amber-100 px-1">CLOUDINARY_CLOUD_NAME</code>,{" "}
+            <code className="rounded bg-amber-100 px-1">CLOUDINARY_API_KEY</code> ও{" "}
+            <code className="rounded bg-amber-100 px-1">CLOUDINARY_API_SECRET</code> যুক্ত করুন। PDF আপলোডের জন্য Cloudinary Security Settings থেকে{" "}
+            <b>Allow delivery of PDF and ZIP files</b> চালু রাখুন।
+          </p>
+        )}
+        <LabTestUploadForm today={today} cloudinaryActive={cld.configured} />
         <Table head={["তারিখ", "ধাপ", "ল্যাব", "প্যারামিটার", "ফল", "রিপোর্ট", "প্রকাশ", ""]} empty={labs.length === 0 ? "কোনো ল্যাব রেকর্ড নেই" : undefined}>
           {labs.map((l) => (
             <tr key={l.id}>
@@ -45,7 +64,7 @@ export default async function QualityAdminPage() {
               <td className="td">
                 {isSafeReportUrl(l.fileUrl) ? (
                   <a className="text-sky-700 underline" href={l.fileUrl} target="_blank" rel="noopener noreferrer">
-                    {isLocalReportUrl(l.fileUrl) ? "📎 ফাইল" : "🔗 লিংক"}
+                    {isCloudinaryReportUrl(l.fileUrl) ? "☁️ Cloudinary" : isLocalReportUrl(l.fileUrl) ? "📎 ফাইল" : "🔗 লিংক"}
                   </a>
                 ) : (
                   "—"

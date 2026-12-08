@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -13,8 +14,15 @@ export default async function AdminLoginPage() {
     <div className="grid min-h-screen place-items-center px-4">
       <div className="card w-full max-w-sm space-y-4">
         <div className="text-center">
-          <p className="text-4xl">💧</p>
-          <h1 className="mt-1 text-xl font-bold">স্টাফ লগইন</h1>
+          <Image
+            src="/logo.png"
+            alt="Wasser"
+            width={72}
+            height={72}
+            priority
+            className="mx-auto h-16 w-16 rounded-2xl border border-sky-100 bg-white object-cover shadow-sm"
+          />
+          <h1 className="mt-2 text-xl font-bold">স্টাফ লগইন</h1>
           <p className="text-sm text-slate-600">অ্যাডমিন বা ডেলিভারি স্টাফ</p>
         </div>
         <ActionForm action={staffLoginAction} submit="প্রবেশ করুন" btnClass="btn btn-primary w-full">

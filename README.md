@@ -35,6 +35,7 @@ Set **Survey mode** there to run Stage 0 (no orders or payments taken).
 | `CALLMEBOT_API_KEY` | CallMeBot free WhatsApp alert key | unset |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | Twilio WhatsApp API credentials | unset |
 | `WHATSAPP_WEBHOOK_URL` & `WHATSAPP_WEBHOOK_TOKEN` | custom WhatsApp gateway / webhook endpoint | unset |
+| `CLOUDINARY_URL` (or `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) | persistent cloud storage for uploaded lab reports (PDF/images) | unset → local `storage/reports` |
 
 ## Privacy (PDP Act 2026)
 

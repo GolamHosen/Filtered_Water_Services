@@ -10,10 +10,12 @@ export function DashboardQuickPanel({
   today,
   defaultFilledJars,
   defaultTankLitres,
+  cloudinaryActive = false,
 }: {
   today: string;
   defaultFilledJars?: number;
   defaultTankLitres?: number;
+  cloudinaryActive?: boolean;
 }) {
   const [tab, setTab] = useState<"stock" | "expense" | "sms" | "report">("stock");
 
@@ -109,7 +111,7 @@ export function DashboardQuickPanel({
         </ActionForm>
       )}
 
-      {tab === "report" && <LabTestUploadForm today={today} compact />}
+      {tab === "report" && <LabTestUploadForm today={today} compact cloudinaryActive={cloudinaryActive} />}
     </section>
   );
 }

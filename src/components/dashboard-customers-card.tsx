@@ -76,7 +76,53 @@ export function DashboardCustomersCard({ customers }: { customers: DashboardCust
         )}
       </div>
 
-      <div className="-mx-1 overflow-x-auto rounded-xl border border-slate-100">
+      {/* Mobile-first customer cards */}
+      <div className="space-y-2.5 md:hidden">
+        {visible.map((c) => (
+          <article key={c.id} className="rounded-xl border border-slate-200 bg-white p-3.5 text-sm shadow-2xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link href={`/admin/customers/${c.id}`} className="font-bold text-sky-800 underline">
+                  {c.name}
+                </Link>
+                {c.institutionName && <p className="text-xs text-slate-500">{c.institutionName}</p>}
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {c.phone.startsWith("deleted-") ? (
+                    <span className="text-slate-400">{c.phone}</span>
+                  ) : (
+                    <a href={`tel:${c.phone}`} className="font-medium text-sky-700 underline">
+                      📞 {bn(c.phone)}
+                    </a>
+                  )}
+                  {c.areaName ? ` • ${c.areaName}` : ""}
+                </p>
+              </div>
+              <Badge tone={toneOf(CUSTOMER_STATUS, c.status)}>
+                {labelOf(CUSTOMER_STATUS, c.status)}
+              </Badge>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs">
+              <span className="text-slate-600">
+                জার: <b>{bn(c.jarsOut)}টি</b> • বকেয়া:{" "}
+                <b className={c.due > 0 ? "text-red-600" : "text-slate-800"}>{c.due > 0 ? taka(c.due) : "—"}</b>
+              </span>
+              <DeleteCustomerButton
+                customerId={c.id}
+                customerName={c.institutionName || c.name}
+                customerPhone={c.phone}
+              />
+            </div>
+          </article>
+        ))}
+        {visible.length === 0 && (
+          <p className="rounded-xl border border-slate-100 px-4 py-6 text-center text-sm text-slate-500">
+            কোনো গ্রাহক পাওয়া যায়নি।
+          </p>
+        )}
+      </div>
+
+      {/* Tablet / Desktop table */}
+      <div className="-mx-1 hidden overflow-x-auto rounded-xl border border-slate-100 md:block">
         <table className="w-full min-w-max border-collapse">
           <thead>
             <tr>

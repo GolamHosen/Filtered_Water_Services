@@ -7,37 +7,43 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
 }
 
 body {
   font-family: var(--font-sans);
   line-height: 1.55;
+  overflow-x: clip;
 }
 
 @layer components {
+  .pb-safe {
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  }
   .card {
-    @apply rounded-2xl border border-sky-100 bg-white p-4 shadow-sm sm:p-5;
+    @apply rounded-2xl border border-sky-100 bg-white p-3.5 shadow-sm sm:p-5;
   }
   .input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100;
+    @apply min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-100;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] touch-manipulation cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5;
   }
   .btn-primary {
     @apply bg-sky-600 text-white shadow-sm hover:bg-sky-700 active:bg-sky-800;
   }
   .btn-ghost {
-    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 active:bg-slate-100;
   }
   .btn-danger {
-    @apply bg-red-600 text-white hover:bg-red-700;
+    @apply bg-red-600 text-white hover:bg-red-700 active:bg-red-800;
   }
   .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-sm;
+    @apply min-h-[38px] rounded-lg px-3 py-1.5 text-sm;
   }
   .chip {
-    @apply cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-center text-base transition has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:font-semibold has-[:checked]:text-sky-800 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45;
+    @apply min-h-[44px] touch-manipulation cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-center text-sm transition active:scale-[0.99] has-[:checked]:border-sky-600 has-[:checked]:bg-sky-50 has-[:checked]:font-semibold has-[:checked]:text-sky-800 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45 sm:px-4 sm:text-base;
   }
   .th {
     @apply whitespace-nowrap bg-sky-50 px-3 py-2 text-left text-xs font-semibold text-sky-900;

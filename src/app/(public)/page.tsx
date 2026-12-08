@@ -4,10 +4,10 @@ import { Badge } from "@/components/ui";
 import { db } from "@/db";
 import { labTests } from "@/db/schema";
 import { allowDirectOrder } from "@/lib/auth";
-import { bn, CUSTOMER_TYPES, fmtDate, labelOf, LAB_RESULTS, SAMPLE_STAGES, taka, todayDhaka } from "@/lib/constants";
-import { capacityInfo } from "@/lib/orders";
-import { dailyCap, getSettings } from "@/lib/settings";
-import { isSafeReportUrl } from "@/lib/uploads";
+import { bn, CUSTOMER_TYPES, fmtDate, labelOf, LAB_RESULTS, SAMPLE_STAGES, taka } from "@/lib/constants";
+import { NINE_FILTRATION_STAGES } from "@/lib/purification";
+import { getSettings } from "@/lib/settings";
+import { isReportImageUrl, isSafeReportUrl } from "@/lib/uploads";
 
 export const dynamic = "force-dynamic";
 
@@ -15,57 +15,48 @@ export default async function HomePage() {
   const s = await getSettings();
   const open = s.ordersOpen;
   const directOrder = allowDirectOrder();
-  const cap = dailyCap(s);
-  const [todayCap, [latestReport]] = await Promise.all([
-    open ? capacityInfo(todayDhaka()) : Promise.resolve(null),
-    db
-      .select()
-      .from(labTests)
-      .where(eq(labTests.publicVisible, true))
-      .orderBy(desc(labTests.date), desc(labTests.id))
-      .limit(1),
-  ]);
+  const [latestReport] = await db
+    .select()
+    .from(labTests)
+    .where(eq(labTests.publicVisible, true))
+    .orderBy(desc(labTests.date), desc(labTests.id))
+    .limit(1);
 
   return (
-    <div className="space-y-8">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-cyan-400 p-6 text-white shadow-lg sm:p-10">
+    <div className="space-y-5 sm:space-y-8">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-cyan-400 p-5 text-white shadow-lg sm:p-10">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-block rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">
+          <p className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold sm:text-sm">
             {open ? "অর্ডার চালু আছে" : "পরিকল্পিত সেবা — সার্ভে চলছে"}
           </p>
-          {todayCap && !todayCap.closed && (
-            <p className="inline-block rounded-full bg-emerald-500/30 px-3 py-1 text-sm font-semibold">
-              আজ বাকি {bn(todayCap.remaining)}টি জার
-            </p>
-          )}
         </div>
-        <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-5xl">
+        <h1 className="mt-3 text-2xl font-bold leading-tight sm:mt-4 sm:text-5xl">
           নাচোলে ঘরে ঘরে
           <br />
-          ২০ লিটার জারের খাবার পানি
+          ২০ লিটার জারের বিশুদ্ধ খাবার পানি
         </h1>
-        <p className="mt-3 max-w-xl text-lg text-sky-50">
+        <p className="mt-3 max-w-xl text-base text-sky-50 sm:text-lg">
           {open
             ? `ফোনে বা অনলাইনে অর্ডার দিন, সকাল ৮টা থেকে রাত ৮টার মধ্যে বাসা/দোকান/অফিসে ডেলিভারি। প্রতি জার ${taka(s.defaultPrice)}।`
             : "আমরা নাচোলে নিয়মিত ২০ লিটার জারের পানি সরবরাহের পরিকল্পনা করছি। আপনার প্রয়োজন ও পছন্দের দাম জানিয়ে ২ মিনিটে নিবন্ধন করুন — এখনও কোনো অর্ডার বা পেমেন্ট নেওয়া হচ্ছে না।"}
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
           {open && directOrder ? (
             <>
-              <Link href="/order" className="btn bg-white text-sky-800 hover:bg-sky-50">
+              <Link href="/order" className="btn w-full bg-white text-sky-800 hover:bg-sky-50 sm:w-auto">
                 জার অর্ডার করুন
               </Link>
-              <Link href="/register" className="btn border border-white/70 text-white hover:bg-white/10">
+              <Link href="/register" className="btn w-full border border-white/70 text-white hover:bg-white/10 sm:w-auto">
                 নতুন গ্রাহক নিবন্ধন
               </Link>
             </>
           ) : (
             <>
-              <Link href="/register" className="btn bg-white text-sky-800 hover:bg-sky-50">
+              <Link href="/register" className="btn w-full bg-white text-sky-800 hover:bg-sky-50 sm:w-auto">
                 {open ? "নতুন গ্রাহক নিবন্ধন" : "সার্ভে ফর্ম পূরণ করুন"}
               </Link>
               {open && (
-                <Link href="/login" className="btn border border-white/70 text-white hover:bg-white/10">
+                <Link href="/login" className="btn w-full border border-white/70 text-white hover:bg-white/10 sm:w-auto">
                   জার অর্ডার করুন
                 </Link>
               )}
@@ -97,10 +88,42 @@ export default async function HomePage() {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-600">
-          প্রতিষ্ঠানের জন্য আলাদা ফর্ম পথ (দায়িত্বপ্রাপ্ত ব্যক্তি, মাসিক পরিমাণ) এবং চুক্তি অনুযায়ী বিশেষ দর পাওয়া যাবে।
-          {open && ` প্রতিদিন সর্বোচ্চ ${bn(cap)}টি জার সরবরাহ করা সম্ভব — তাই আগে থেকে অর্ডার করাই ভালো।`}{" "}
+          প্রতিষ্ঠানের জন্য আলাদা ফর্ম পথ (দায়িত্বপ্রাপ্ত ব্যক্তি, মাসিক পরিমাণ) এবং চুক্তি অনুযায়ী বিশেষ দর পাওয়া যাবে।{" "}
           <Link href="/policy" className="font-semibold text-sky-700 underline">
             জামানত, ডেলিভারি ও ব্যবসায়িক নীতিমালা পড়ুন →
+          </Link>
+        </p>
+      </section>
+
+      <section className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">৯-ধাপের আধুনিক পানি পরিশোধন প্রক্রিয়া</h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              মাল্টি-স্টেজ প্রি-ফিল্টার, ০.০০০১ µm RO মেমব্রেন, মিনারেল-pH সমন্বয়, ২৫৪ nm UV ও UF হলো-ফাইবার সুরক্ষায় পরিশোধিত এবং স্বাস্থ্যসম্মতভাবে সিলকৃত।
+            </p>
+          </div>
+          <Link href="/quality#filtration-stages" className="btn btn-ghost btn-sm">
+            সব ধাপ বিস্তারিত দেখুন →
+          </Link>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {NINE_FILTRATION_STAGES.map((st) => (
+            <div key={st.step} className="rounded-xl border border-sky-100 bg-sky-50/45 p-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
+                  {bn(st.step)}
+                </span>
+                <p className="text-sm font-bold text-slate-900">{st.bnTitle}</p>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">{st.removes}</p>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">
+          প্রতিটি ধাপের পর খাদ্যোপযোগী ট্যাংকে সংরক্ষণ, ফেরত জার ধোয়া-স্যানিটাইজ ও টেম্পার-এভিডেন্ট সিল নিশ্চিত করা হয়।{" "}
+          <Link href="/quality" className="font-semibold text-sky-700 underline">
+            পানির মান ও ল্যাব রিপোর্ট দেখুন ↗
           </Link>
         </p>
       </section>
@@ -131,6 +154,16 @@ export default async function HomePage() {
               </div>
               {latestReport.labName && <p className="text-slate-600">ল্যাব: {latestReport.labName}</p>}
               {latestReport.parameters && <p className="text-slate-600">{latestReport.parameters}</p>}
+              {isSafeReportUrl(latestReport.fileUrl) && isReportImageUrl(latestReport.fileUrl) && (
+                <a href={latestReport.fileUrl} target="_blank" rel="noopener noreferrer" className="block pt-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={latestReport.fileUrl}
+                    alt={`সর্বশেষ ল্যাব রিপোর্ট — ${fmtDate(latestReport.date)}`}
+                    className="max-h-44 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain"
+                  />
+                </a>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
                 {isSafeReportUrl(latestReport.fileUrl) && (
                   <a
