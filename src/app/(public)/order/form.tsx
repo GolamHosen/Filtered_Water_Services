@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState } from "react";
-import { bn, CUSTOMER_TYPES, INSTITUTION_TYPES, PAYMENT_METHODS, SLOTS, taka } from "@/lib/constants";
+import { bn, CUSTOMER_TYPES, INSTITUTION_TYPES, PAYMENT_METHODS, SLOTS } from "@/lib/constants";
 import type { DayChipOption } from "@/lib/orders";
 import { directOrderAction, type DirectOrderState } from "./actions";
 
@@ -12,10 +12,6 @@ type Area = { id: number; name: string };
 type Props = {
   days: DayChipOption[];
   areas: Area[];
-  defaultPrice: number;
-  depositPerJar: number;
-  stairChargePerJar: number;
-  stairFromFloor: number;
   maxJarsOut: number;
   adminPhone: string;
   initialMode: "new" | "existing";
@@ -40,10 +36,6 @@ export function DirectOrderForm(props: Props) {
 function DirectOrderInner({
   days,
   areas,
-  defaultPrice,
-  depositPerJar,
-  stairChargePerJar,
-  stairFromFloor,
   maxJarsOut,
   adminPhone,
   initialMode,
@@ -91,14 +83,6 @@ function DirectOrderInner({
           <p>
             <span className="text-slate-600">জারের সংখ্যা:</span> <b>{bn(o.jars)}টি</b>
           </p>
-          <p>
-            <span className="text-slate-600">মোট পানির বিল:</span> <b className="text-sky-900">{taka(o.total)}</b>
-          </p>
-          {o.depositDue > 0 && (
-            <p className="text-amber-800">
-              <span className="text-slate-600">জারের জামানত (ফেরতযোগ্য):</span> <b>{taka(o.depositDue)}</b> (ডেলিভারির সময়)
-            </p>
-          )}
         </div>
 
         <p className="text-xs text-slate-500">
@@ -126,9 +110,6 @@ function DirectOrderInner({
   }
 
   const isInst = INSTITUTION_TYPES.includes(type);
-  const estStair = mode === "new" && hasLift === "no" && floor >= stairFromFloor ? stairChargePerJar * jars : 0;
-  const estDeposit = mode === "new" && depositPerJar > 0 ? depositPerJar * jars : 0;
-  const estTotal = jars * defaultPrice + estStair;
   const showError = Boolean(state.error && dismissedState !== state);
 
   return (
@@ -316,7 +297,7 @@ function DirectOrderInner({
                 />
                 <span className="block font-semibold">{d.label}</span>
                 <span className="block text-xs text-slate-500">
-                  {d.closed ? "সময় শেষ" : d.remaining === 0 ? "পূর্ণ" : `বাকি ${bn(d.remaining)}টি`}
+                  {d.closed ? "সময় শেষ" : d.remaining === 0 ? "পূর্ণ" : "উপলব্ধ"}
                 </span>
               </label>
             ))}
@@ -390,32 +371,21 @@ function DirectOrderInner({
           <input name="notes" className="input" placeholder="যেমন: আসার আগে কল দিন, গেটের কোড…" maxLength={300} />
         </label>
 
-        <div className="rounded-xl bg-sky-50 p-4 text-sm space-y-1">
-          <p>
-            জার: {bn(jars)} × {taka(defaultPrice)} = <b>{taka(jars * defaultPrice)}</b>
-          </p>
-          {estStair > 0 && <p>সিঁড়ি চার্জ ({bn(floor)} তলা): {taka(estStair)}</p>}
-          {estDeposit > 0 && (
-            <p className="text-amber-800">
-              জারের জামানত (নতুন গ্রাহক): <b>{taka(estDeposit)}</b> — ফেরতযোগ্য, ডেলিভারির সময় দিতে হবে
-            </p>
-          )}
-          <p className="pt-1 text-base font-bold text-sky-900">
-            {mode === "new" ? `পানির বিল: ${taka(estTotal)}` : `আনুমানিক পানির বিল: ${taka(jars * defaultPrice)}`}
+        <div className="rounded-xl bg-sky-50 p-4 text-sm space-y-1.5">
+          <p className="font-semibold text-sky-900">
+            নির্বাচিত পরিমাণ: {bn(jars)}টি ২০ লিটার জার
           </p>
           {mode === "new" && jars > maxJarsOut && (
             <p className="text-xs font-medium text-amber-800">
               একজন গ্রাহকের কাছে সর্বোচ্চ {bn(maxJarsOut)}টি জার থাকতে পারে — জারের সংখ্যা {bn(maxJarsOut)} বা তার কম দিন।
             </p>
           )}
-          {mode === "existing" && (
-            <p className="text-xs text-slate-600">
-              আপনার অ্যাকাউন্টের নির্ধারিত দর, তলা ও জমা জামানত অনুযায়ী চূড়ান্ত বিল হিসাব হবে।{" "}
-              <Link href="/policy" className="text-sky-700 underline" target="_blank">
-                ব্যবসায়িক নীতিমালা ও বাতিল শর্ত দেখুন
-              </Link>
-            </p>
-          )}
+          <p className="text-xs text-slate-600">
+            অর্ডার নিশ্চিত হলে নির্ধারিত সময়ে ডেলিভারি করা হবে।{" "}
+            <Link href="/policy" className="text-sky-700 underline" target="_blank">
+              ব্যবসায়িক নীতিমালা ও বাতিল শর্ত দেখুন
+            </Link>
+          </p>
         </div>
 
         {mode === "new" && (

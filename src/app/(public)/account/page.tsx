@@ -35,8 +35,6 @@ export default async function AccountPage() {
     fetchCustomerObjections(c.id, c.phone),
   ]);
 
-  const unitPrice = c.pricePerJar ?? s.defaultPrice;
-  const stairCharge = !c.hasLift && c.floor >= s.stairFromFloor ? s.stairChargePerJar : 0;
   const lastJars = history.find((o) => o.status !== "cancelled")?.jars ?? Math.max(1, Math.ceil(c.weeklyJars / 2));
   const lastSlot = history[0]?.slot ?? c.deliveryPref ?? "morning";
 
@@ -58,8 +56,7 @@ export default async function AccountPage() {
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">আপনার তথ্য মুছে ফেলার অনুরোধ গ্রহণ করা হয়েছে। আমরা শীঘ্রই প্রক্রিয়া করব।</p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="প্রতি জারের দাম" value={taka(unitPrice)} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="আপনার কাছে জার" value={`${bn(bal.out)}টি`} sub={`সর্বোচ্চ ${bn(s.maxJarsOut)}টি`} />
         <Stat label="জমা জামানত" value={taka(bal.deposit)} />
         <Stat label="বকেয়া বিল" value={taka(Math.max(0, money.due))} tone={money.due > 0 ? "red" : "green"} />
@@ -69,11 +66,7 @@ export default async function AccountPage() {
         {s.ordersOpen ? (
           <OrderForm
             days={days}
-            unitPrice={unitPrice}
-            stairCharge={stairCharge}
-            depositPerJar={s.depositPerJar}
             jarsOut={bal.out}
-            depositHeld={bal.deposit}
             defaultJars={lastJars}
             defaultSlot={lastSlot}
           />
@@ -94,7 +87,7 @@ export default async function AccountPage() {
                     {fmtDate(o.deliveryDate)} • {labelOf(SLOTS, o.slot)}
                   </p>
                   <p className="text-sm text-slate-600">
-                    {bn(o.jars)}টি জার • {taka(o.jars * o.unitPrice + o.deliveryCharge)}
+                    {bn(o.jars)}টি জার
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Card, Stat } from "@/components/ui";
 import { bn, SLOTS, taka } from "@/lib/constants";
-import { dailyCap, getAreas, getSettings } from "@/lib/settings";
+import { getAreas, getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,6 @@ function fmtCutoffHour(h: number) {
 
 export default async function BusinessPolicyPage() {
   const [s, areaList] = await Promise.all([getSettings(), getAreas()]);
-  const cap = dailyCap(s);
   const waDigits = s.adminWhatsapp.trim() || (process.env.ADMIN_WHATSAPP_NUMBER || "").trim();
 
   return (
@@ -38,7 +37,7 @@ export default async function BusinessPolicyPage() {
 
       {/* Live policy figures synced directly from Admin Settings */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="প্রতি ২০ লিটার জার" value={taka(s.defaultPrice)} sub="স্ট্যান্ডার্ড মূল্য" />
+        <Stat label="ডেলিভারির সময়" value="সকাল ৮টা – রাত ৮টা" sub="প্রতিদিন ৩টি স্লট" />
         <Stat
           label="ফেরতযোগ্য জামানত"
           value={s.depositPerJar > 0 ? taka(s.depositPerJar) : "নেই"}
@@ -48,7 +47,7 @@ export default async function BusinessPolicyPage() {
         <Stat
           label="একই দিনের অর্ডার"
           value={fmtCutoffHour(s.sameDayCutoffHour)}
-          sub={`দৈনিক সীমা ${bn(cap)}টি জার`}
+          sub="সকাল / দুপুর / বিকাল স্লট"
         />
       </div>
 
@@ -62,7 +61,7 @@ export default async function BusinessPolicyPage() {
             <b>একই দিনের অর্ডার সীমা:</b> প্রতিদিন <b>{fmtCutoffHour(s.sameDayCutoffHour)}</b>-এর আগে অর্ডার করলে সেদিনই ডেলিভারি পাওয়া যাবে (দৈনিক ক্যাপাসিটি খালি থাকা সাপেক্ষে)। এরপরের অর্ডার আগামীকাল বা পরবর্তী দিনের জন্য বুক হবে।
           </li>
           <li>
-            <b>অগ্রিম অর্ডার ও পরিমাণ:</b> একবারে ১ থেকে ৫০টি জার এবং সর্বোচ্চ আগামী <b>৪৫ দিন</b> পর্যন্ত আগাম অর্ডার দেওয়া যাবে। প্রতিদিন সর্বোচ্চ <b>{bn(cap)}টি জার</b> সরবরাহের সীমা অনুযায়ী আগে অর্ডার করলে অগ্রাধিকার থাকবে।
+            <b>অগ্রিম অর্ডার ও পরিমাণ:</b> একবারে ১ থেকে ৫০টি জার এবং সর্বোচ্চ আগামী <b>৪৫ দিন</b> পর্যন্ত আগাম অর্ডার দেওয়া যাবে। আগে অর্ডার করলে নির্ধারিত স্লটে অগ্রাধিকার ভিত্তিতে ডেলিভারি পাবেন।
           </li>
           <li>
             <b>সার্ভিস এলাকা ({bn(areaList.length)}টি এলাকা):</b>
@@ -81,7 +80,7 @@ export default async function BusinessPolicyPage() {
       <Card title="২. মূল্য নির্ধারণ, সিঁড়ি চার্জ ও বিল পরিশোধ">
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
           <li>
-            <b>জারের মূল্য:</b> প্রতিটি ২০ লিটার জারের সাধারণ মূল্য <b>{taka(s.defaultPrice)}</b>। নিয়মিত প্রতিষ্ঠান (অফিস, মেস, স্কুল, হাসপাতাল, হোটেল) বা বাল্ক অর্ডারের ক্ষেত্রে পূর্ব-চুক্তি অনুযায়ী বিশেষ মূল্য নির্ধারিত হতে পারে।
+            <b>জারের মূল্য:</b> এলাকা, পরিমাণ ও চুক্তির ধরন অনুযায়ী মূল্য নির্ধারিত হয়। নিয়মিত প্রতিষ্ঠান (অফিস, মেস, স্কুল, হাসপাতাল, হোটেল) বা বাল্ক অর্ডারের ক্ষেত্রে বিশেষ দর প্রযোজ্য এবং অর্ডার নিশ্চিত করার সময় জানিয়ে দেওয়া হয়।
           </li>
           <li>
             <b>সিঁড়ি চার্জ (লিফটবিহীন উঁচু তলা):</b>{" "}

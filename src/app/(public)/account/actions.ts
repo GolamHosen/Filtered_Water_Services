@@ -30,7 +30,7 @@ export async function placeOrderAction(_p: FormState, fd: FormData): Promise<For
   revalidatePath("/admin/notifications");
   return {
     ok: true,
-    message: `অর্ডার গৃহীত হয়েছে! মোট ৳${r.total}${r.depositDue ? ` + জারের জামানত ৳${r.depositDue} (ডেলিভারির সময় দিতে হবে)` : ""}।`,
+    message: "অর্ডার গৃহীত হয়েছে!",
   };
 }
 

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui";
 import { db } from "@/db";
 import { labTests } from "@/db/schema";
 import { allowDirectOrder } from "@/lib/auth";
-import { bn, CUSTOMER_TYPES, fmtDate, labelOf, LAB_RESULTS, SAMPLE_STAGES, taka } from "@/lib/constants";
+import { bn, CUSTOMER_TYPES, fmtDate, labelOf, LAB_RESULTS, SAMPLE_STAGES } from "@/lib/constants";
 import { NINE_FILTRATION_STAGES } from "@/lib/purification";
 import { getSettings } from "@/lib/settings";
 import { isReportImageUrl, isSafeReportUrl } from "@/lib/uploads";
@@ -37,7 +37,7 @@ export default async function HomePage() {
         </h1>
         <p className="mt-3 max-w-xl text-base text-sky-50 sm:text-lg">
           {open
-            ? `ফোনে বা অনলাইনে অর্ডার দিন, সকাল ৮টা থেকে রাত ৮টার মধ্যে বাসা/দোকান/অফিসে ডেলিভারি। প্রতি জার ${taka(s.defaultPrice)}।`
+            ? "ফোনে বা অনলাইনে অর্ডার দিন, সকাল ৮টা থেকে রাত ৮টার মধ্যে বাসা/দোকান/অফিসে ডেলিভারি।"
             : "আমরা নাচোলে নিয়মিত ২০ লিটার জারের পানি সরবরাহের পরিকল্পনা করছি। আপনার প্রয়োজন ও পছন্দের দাম জানিয়ে ২ মিনিটে নিবন্ধন করুন — এখনও কোনো অর্ডার বা পেমেন্ট নেওয়া হচ্ছে না।"}
         </p>
         <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">

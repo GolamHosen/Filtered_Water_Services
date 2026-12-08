@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
-import { bn, FREQUENCIES, SLOTS, taka } from "@/lib/constants";
+import { bn, FREQUENCIES, SLOTS } from "@/lib/constants";
 import { createSubscriptionAction, notifyPaymentAction, placeOrderAction } from "./actions";
 import type { DayChipOption } from "@/lib/orders";
 
@@ -10,30 +10,18 @@ export type DayOption = DayChipOption;
 
 export function OrderForm({
   days,
-  unitPrice,
-  stairCharge,
-  depositPerJar,
   jarsOut,
-  depositHeld,
   defaultJars,
   defaultSlot,
 }: {
   days: DayOption[];
-  unitPrice: number;
-  stairCharge: number;
-  depositPerJar: number;
   jarsOut: number;
-  depositHeld: number;
   defaultJars: number;
   defaultSlot: string;
 }) {
   const [jars, setJars] = useState(defaultJars);
   const [empties, setEmpties] = useState(Math.min(jarsOut, defaultJars));
   const firstOpen = days.find((d) => !d.closed && d.remaining > 0)?.date;
-  const outAfter = Math.max(0, jarsOut + jars - empties);
-  const depositedJars = depositPerJar > 0 ? Math.floor(depositHeld / depositPerJar) : 0;
-  const depositDue = depositPerJar > 0 ? Math.max(0, outAfter - depositedJars) * depositPerJar : 0;
-  const total = unitPrice * jars + stairCharge * jars;
 
   return (
     <ActionForm action={placeOrderAction} submit="অর্ডার নিশ্চিত করুন" btnClass="btn btn-primary w-full text-lg" resetOnOk={false}>
@@ -44,7 +32,7 @@ export function OrderForm({
             <label key={d.date} className="chip !px-2 text-sm">
               <input type="radio" name="date" value={d.date} required defaultChecked={d.date === firstOpen} disabled={d.closed || d.remaining === 0} className="sr-only" />
               <span className="block font-semibold">{d.label}</span>
-              <span className="block text-xs text-slate-500">{d.closed ? "সময় শেষ" : d.remaining === 0 ? "পূর্ণ" : `বাকি ${bn(d.remaining)}টি`}</span>
+              <span className="block text-xs text-slate-500">{d.closed ? "সময় শেষ" : d.remaining === 0 ? "পূর্ণ" : "উপলব্ধ"}</span>
             </label>
           ))}
         </div>
@@ -79,14 +67,9 @@ export function OrderForm({
         <input name="notes" className="input" placeholder="যেমন: আসার আগে কল দিন, গেটের কোড…" maxLength={300} />
       </label>
       <div className="rounded-xl bg-sky-50 p-4 text-sm">
-        <p>
-          জার: {bn(jars)} × {taka(unitPrice)} = <b>{taka(unitPrice * jars)}</b>
+        <p className="font-semibold text-sky-900">
+          নির্বাচিত পরিমাণ: {bn(jars)}টি ২০ লিটার জার
         </p>
-        {stairCharge > 0 && <p>সিঁড়ি চার্জ: {taka(stairCharge * jars)}</p>}
-        {depositDue > 0 && (
-          <p className="text-amber-800">জারের জামানত (প্রথমবার): <b>{taka(depositDue)}</b> — ফেরতযোগ্য, ডেলিভারির সময় দিতে হবে</p>
-        )}
-        <p className="mt-1 text-base font-bold text-sky-900">পানির বিল: {taka(total)}</p>
       </div>
     </ActionForm>
   );

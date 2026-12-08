@@ -50,10 +50,6 @@ export default async function DirectOrderPage({
       <DirectOrderForm
         days={days}
         areas={areaList.map((a) => ({ id: a.id, name: a.name }))}
-        defaultPrice={s.defaultPrice}
-        depositPerJar={s.depositPerJar}
-        stairChargePerJar={s.stairChargePerJar}
-        stairFromFloor={s.stairFromFloor}
         maxJarsOut={s.maxJarsOut}
         adminPhone={s.adminPhone}
         initialMode={initialMode}
