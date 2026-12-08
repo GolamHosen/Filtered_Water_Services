@@ -88,7 +88,7 @@ export function DashboardCustomersCard({ customers }: { customers: DashboardCust
                 {c.institutionName && <p className="text-xs text-slate-500">{c.institutionName}</p>}
                 <p className="mt-0.5 text-xs text-slate-600">
                   {c.phone.startsWith("deleted-") ? (
-                    <span className="text-slate-400">{c.phone}</span>
+                    <span className="text-slate-600">{c.phone}</span>
                   ) : (
                     <a href={`tel:${c.phone}`} className="font-medium text-sky-700 underline">
                       📞 {bn(c.phone)}
@@ -146,7 +146,7 @@ export function DashboardCustomersCard({ customers }: { customers: DashboardCust
                 </td>
                 <td className="td">
                   {c.phone.startsWith("deleted-") ? (
-                    <span className="text-xs text-slate-400">{c.phone}</span>
+                    <span className="text-xs text-slate-600">{c.phone}</span>
                   ) : (
                     <a href={`tel:${c.phone}`} className="text-sky-700">
                       {bn(c.phone)}

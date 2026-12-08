@@ -387,9 +387,9 @@ export default async function Dashboard({
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {slotStats.map((sl) => (
               <div key={sl.value} className="rounded-xl bg-slate-50 px-2 py-1.5">
-                <p className="text-[11px] font-semibold text-slate-500">{sl.short}</p>
+                <p className="text-xs font-semibold text-slate-600">{sl.short}</p>
                 <p className="text-sm font-bold text-slate-900">{bn(sl.jars)} জার</p>
-                <p className="text-[10px] text-emerald-700">{bn(sl.doneJars)} সম্পন্ন</p>
+                <p className="text-xs font-medium text-emerald-700">{bn(sl.doneJars)} সম্পন্ন</p>
               </div>
             ))}
           </div>
@@ -429,7 +429,7 @@ export default async function Dashboard({
                 <div className="rounded-xl bg-cyan-50 p-3">
                   <p className="text-xs text-cyan-800">ট্যাংকে পানি</p>
                   <p className="mt-0.5 text-2xl font-bold text-cyan-950">{bn(stock.tankLitres)} <span className="text-sm font-medium">লি.</span></p>
-                  <p className="text-[11px] text-cyan-700">≈ {bn(Math.floor(stock.tankLitres / 20))}টি জার</p>
+                  <p className="text-xs text-cyan-800">≈ {bn(Math.floor(stock.tankLitres / 20))}টি জার</p>
                 </div>
               </div>
               <p className="text-xs text-slate-500">

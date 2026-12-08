@@ -88,7 +88,7 @@ export function DemandRevenueChart({
               className="pointer-events-none absolute right-0 left-0 z-10 border-t border-dashed border-amber-500/80"
               style={{ bottom: `${capPct}%` }}
             >
-              <span className="-top-5 left-0 absolute rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+              <span className="-top-6 left-0 absolute rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-900">
                 দৈনিক সীমা: {bn(cap)}
               </span>
             </div>
@@ -150,7 +150,7 @@ export function DemandRevenueChart({
               key={d.date}
               type="button"
               onClick={() => setActiveIdx(i)}
-              className={`truncate text-[10px] leading-tight ${i === activeIdx ? "font-bold text-sky-800" : "text-slate-400 hover:text-slate-600"}`}
+              className={`truncate text-xs leading-tight ${i === activeIdx ? "font-bold text-sky-800" : "text-slate-600 hover:text-slate-800"}`}
             >
               {d.shortLabel}
             </button>

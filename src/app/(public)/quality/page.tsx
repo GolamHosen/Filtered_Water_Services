@@ -190,12 +190,12 @@ export default async function QualityPage() {
                     <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
                       {bn(st.step)}
                     </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 border border-sky-100">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-sky-800 border border-sky-100">
                       {st.spec}
                     </span>
                   </div>
                   <h3 className="mt-2.5 text-sm font-bold text-slate-900">{st.bnTitle}</h3>
-                  <p className="text-[11px] font-medium text-slate-500">{st.title}</p>
+                  <p className="text-xs font-medium text-slate-600">{st.title}</p>
                   <p className="mt-2 text-xs text-slate-700">
                     <b>যা দূর করে:</b> {st.removes}
                   </p>

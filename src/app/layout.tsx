@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Bangla, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Noto_Sans_Bengali, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -9,7 +9,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const anekBangla = Anek_Bangla({
+const notoSansBengali = Noto_Sans_Bengali({
   subsets: ["bengali"],
   variable: "--font-bangla",
   display: "swap",
@@ -44,10 +44,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // Extensions (e.g., ColorZilla's cz-shortcut-listen) inject attributes onto html/body pre-hydration; shallow flag leaves children checked.
     <html
       lang="bn"
-      className={`${plusJakartaSans.variable} ${anekBangla.variable} ${jetBrainsMono.variable}`}
+      className={`${plusJakartaSans.variable} ${notoSansBengali.variable} ${jetBrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-sky-50/60 font-sans text-slate-900 antialiased" suppressHydrationWarning>
+      <body className="min-h-screen bg-sky-50/60 font-sans text-slate-900" suppressHydrationWarning>
         {children}
       </body>
     </html>

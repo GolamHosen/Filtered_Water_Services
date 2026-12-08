@@ -126,7 +126,7 @@ export function AdminShell({
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
         {groups.map((g) => (
           <div key={g.title}>
-            <p className="mb-1 px-2.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{g.title}</p>
+            <p className="mb-1 px-2.5 text-xs font-bold tracking-wider text-slate-600 uppercase">{g.title}</p>
             <ul className="space-y-0.5">
               {g.items.map((item) => {
                 const active = isActive(item.href);
@@ -145,7 +145,7 @@ export function AdminShell({
                       </span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <span
-                          className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                          className={`rounded-full px-1.5 py-0.5 text-xs font-bold leading-none ${
                             active ? "bg-white/20 text-white" : badgeCls(item.badgeTone)
                           }`}
                         >

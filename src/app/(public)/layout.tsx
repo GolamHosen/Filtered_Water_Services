@@ -16,7 +16,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-sky-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
           <Link href="/" className="flex min-w-0 items-center gap-2 text-sm font-bold text-sky-800 sm:text-lg">
             <Image
               src="/logo.png"
@@ -50,10 +50,10 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-3 py-4 sm:px-4 sm:py-6">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4 sm:py-6">{children}</main>
 
       <footer className="border-t border-sky-100 bg-white pb-20 md:pb-0">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
           <p>© {s.businessName}, নাচোল, চাঁপাইনবাবগঞ্জ। ডেলিভারি: সকাল ৮টা – রাত ৮টা।</p>
           <p className="flex flex-wrap gap-4">
             <Link href="/policy" className="underline">ব্যবসায়িক নীতিমালা</Link>

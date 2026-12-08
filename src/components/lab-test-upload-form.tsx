@@ -155,8 +155,8 @@ function InnerLabForm({
             🔗 বাহ্যিক লিংক
           </button>
           <span
-            className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${
-              cloudinaryActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+            className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              cloudinaryActive ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"
             }`}
           >
             {cloudinaryActive ? "☁️ Cloudinary সংযুক্ত" : "💾 লোকাল স্টোরেজ"}

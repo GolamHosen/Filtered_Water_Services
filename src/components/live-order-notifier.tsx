@@ -328,7 +328,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
           <span aria-hidden>🔔</span>
           <span className="hidden sm:inline">বিজ্ঞপ্তি</span>
           {displayUnread > 0 && (
-            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+            <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold leading-none text-white">
               {bn(displayUnread)}
             </span>
           )}
@@ -339,7 +339,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
             <div className="mb-2 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <div>
                 <p className="text-sm font-bold text-slate-900">সাম্প্রতিক অর্ডার বিজ্ঞপ্তি</p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-600">
                   {liveState === "live" ? "● লাইভ আপডেট চালু আছে" : "সংযোগ পরীক্ষা হচ্ছে…"}
                 </p>
               </div>
@@ -356,7 +356,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
                   <button
                     type="button"
                     onClick={() => void postNotificationAction({ action: "mark_all_read" })}
-                    className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
+                    className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                   >
                     সব পড়া হয়েছে
                   </button>
@@ -387,17 +387,17 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
                         <p className="text-slate-600">
                           {bn(item.jars)}টি জার • {taka(item.total)} • {fmtDate(item.deliveryDate)} ({labelOf(SLOTS, item.slot).split(" ")[0]})
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-600">
                           {item.areaName ? `${item.areaName} • ` : ""}
                           {bn(item.customerPhone)}
                         </p>
                       </div>
-                      <span className="shrink-0 text-[10px] text-slate-400">{fmtDateTime(item.createdAt)}</span>
+                      <span className="shrink-0 text-xs text-slate-600">{fmtDateTime(item.createdAt)}</span>
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                           toneOf(NOTIFICATION_STATUS, item.whatsapp.status) === "green"
                             ? "bg-emerald-100 text-emerald-800"
                             : toneOf(NOTIFICATION_STATUS, item.whatsapp.status) === "red"
@@ -413,7 +413,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
                             type="button"
                             disabled={busyOrder === item.orderId}
                             onClick={() => void postNotificationAction({ action: "confirm_order", orderId: item.orderId }, item.orderId)}
-                            className="rounded-lg bg-sky-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-sky-700"
+                            className="rounded-lg bg-sky-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-sky-700"
                           >
                             নিশ্চিত
                           </button>
@@ -423,7 +423,7 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
                             type="button"
                             disabled={busyOrder === item.orderId}
                             onClick={() => void postNotificationAction({ action: "retry_whatsapp", orderId: item.orderId }, item.orderId)}
-                            className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                           >
                             পুনরায় WA
                           </button>
@@ -464,19 +464,19 @@ export function LiveOrderNotifier({ initialUnread }: { initialUnread: number }) 
                     📅 {fmtDate(t.deliveryDate)} ({labelOf(SLOTS, t.slot).split(" ")[0]})
                     {t.areaName ? ` • ${t.areaName}` : ""}
                   </p>
-                  {t.address && <p className="mt-0.5 text-[11px] text-slate-500">🏠 {t.address}</p>}
+                  {t.address && <p className="mt-0.5 text-xs text-slate-600">🏠 {t.address}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={() => dismissToast(t.orderId)}
                   aria-label="বন্ধ করুন"
-                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 >
                   ✕
                 </button>
               </div>
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-                <span className="text-[11px] font-semibold text-slate-600">
+                <span className="text-xs font-semibold text-slate-700">
                   WhatsApp: {labelOf(NOTIFICATION_STATUS, t.whatsapp.status)}
                 </span>
                 <div className="flex gap-1.5">
