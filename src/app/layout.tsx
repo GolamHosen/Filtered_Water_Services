@@ -1,6 +1,25 @@
 import type { Metadata, Viewport } from "next";
+import { Anek_Bangla, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-latin",
+  display: "swap",
+});
+
+const anekBangla = Anek_Bangla({
+  subsets: ["bengali"],
+  variable: "--font-bangla",
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-code",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "নাচোল ২০ লিটার জার পানি — অর্ডার ও নিবন্ধন",
@@ -23,8 +42,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // Extensions (e.g., ColorZilla's cz-shortcut-listen) inject attributes onto html/body pre-hydration; shallow flag leaves children checked.
-    <html lang="bn" suppressHydrationWarning>
-      <body className="min-h-screen bg-sky-50/60 text-slate-900 antialiased" suppressHydrationWarning>
+    <html
+      lang="bn"
+      className={`${plusJakartaSans.variable} ${anekBangla.variable} ${jetBrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-sky-50/60 font-sans text-slate-900 antialiased" suppressHydrationWarning>
         {children}
       </body>
     </html>
