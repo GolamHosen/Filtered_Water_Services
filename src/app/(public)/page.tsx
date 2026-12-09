@@ -24,40 +24,57 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-5 sm:space-y-8">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-cyan-400 p-5 text-white shadow-lg sm:p-10">
+      <section className="overflow-hidden rounded-3xl bg-cyan-400 p-5 text-slate-950 shadow-lg sm:p-10">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold sm:text-sm">
+          <p className="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-cyan-950 sm:text-sm">
             {open ? "অর্ডার চালু আছে" : "পরিকল্পিত সেবা — সার্ভে চলছে"}
           </p>
         </div>
-        <h1 className="mt-3 text-2xl font-bold leading-tight sm:mt-4 sm:text-5xl">
+        <h1 className="mt-3 text-2xl font-bold leading-tight text-slate-950 sm:mt-4 sm:text-5xl">
           নাচোলে ঘরে ঘরে
           <br />
           ২০ লিটার জারের বিশুদ্ধ খাবার পানি
         </h1>
-        <p className="mt-3 max-w-xl text-base text-sky-50 sm:text-lg">
+        <p className="mt-3 max-w-xl text-base font-medium text-slate-900 sm:text-lg">
           {open
             ? "ফোনে বা অনলাইনে অর্ডার দিন, সকাল ৮টা থেকে রাত ৮টার মধ্যে বাসা/দোকান/অফিসে ডেলিভারি।"
             : "আমরা নাচোলে নিয়মিত ২০ লিটার জারের পানি সরবরাহের পরিকল্পনা করছি। আপনার প্রয়োজন ও পছন্দের দাম জানিয়ে ২ মিনিটে নিবন্ধন করুন — এখনও কোনো অর্ডার বা পেমেন্ট নেওয়া হচ্ছে না।"}
         </p>
+        {open && (
+          <div className="mt-4 inline-flex items-center rounded-2xl border border-amber-400 bg-amber-300 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-md sm:text-base">
+            <p className="leading-snug">
+              সরাসরি অর্ডার করতে{" "}
+              <span className="mx-0.5 inline-block rounded-lg bg-white px-2 py-0.5 text-cyan-950 shadow-2xs">
+                অর্ডার করুন
+              </span>{" "}
+              বাটনে ক্লিক করুন
+            </p>
+          </div>
+        )}
         <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
           {open && directOrder ? (
             <>
-              <Link href="/order" className="btn w-full bg-white text-sky-800 hover:bg-sky-50 sm:w-auto">
-                জার অর্ডার করুন
+              <Link href="/order" className="btn w-full bg-white text-cyan-950 shadow-md hover:bg-cyan-50 sm:w-auto">
+                অর্ডার করুন
               </Link>
-              <Link href="/register" className="btn w-full border border-white/70 text-white hover:bg-white/10 sm:w-auto">
+              <Link
+                href="/register"
+                className="btn w-full border border-cyan-950/35 bg-cyan-950/10 text-cyan-950 hover:bg-cyan-950/15 sm:w-auto"
+              >
                 নতুন গ্রাহক নিবন্ধন
               </Link>
             </>
           ) : (
             <>
-              <Link href="/register" className="btn w-full bg-white text-sky-800 hover:bg-sky-50 sm:w-auto">
+              <Link href="/register" className="btn w-full bg-white text-cyan-950 shadow-md hover:bg-cyan-50 sm:w-auto">
                 {open ? "নতুন গ্রাহক নিবন্ধন" : "সার্ভে ফর্ম পূরণ করুন"}
               </Link>
               {open && (
-                <Link href="/login" className="btn w-full border border-white/70 text-white hover:bg-white/10 sm:w-auto">
-                  জার অর্ডার করুন
+                <Link
+                  href="/login"
+                  className="btn w-full border border-cyan-950/35 bg-cyan-950/10 text-cyan-950 hover:bg-cyan-950/15 sm:w-auto"
+                >
+                  অর্ডার করুন
                 </Link>
               )}
             </>
