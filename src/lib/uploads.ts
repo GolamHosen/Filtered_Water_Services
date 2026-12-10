@@ -79,10 +79,7 @@ export function safeContainedPath(baseDir: string, fileName: string): string | n
   return resolved;
 }
 
-export function isSafeReportUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  return /^(https?:\/\/|\/(?!\/))/.test(url.trim());
-}
+export { isSafeReportUrl } from "@/lib/validation";
 
 export function isLocalReportUrl(url: string | null | undefined): boolean {
   if (!url) return false;

@@ -16,8 +16,24 @@ import {
   WATER_SOURCES,
   normalizePhone,
 } from "@/lib/constants";
-import { isSafeReportUrl } from "@/lib/uploads";
-import { normalizeWhatsappNumber } from "@/lib/whatsapp";
+
+/** Check whether a report URL is an http(s) URL or a clean relative app path. */
+export function isSafeReportUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return /^(https?:\/\/|\/(?!\/))/.test(url.trim());
+}
+
+/** Normalize a local BD mobile or international number into digits-only E.164 without "+". */
+export function normalizeWhatsappInput(input: string | null | undefined): string | null {
+  if (!input) return null;
+  const cleaned = toAsciiDigits(input)
+    .replace(/^whatsapp:/i, "")
+    .replace(/[\s\-()+]/g, "");
+  if (/^01[3-9]\d{8}$/.test(cleaned)) return `88${cleaned}`;
+  if (/^8801[3-9]\d{8}$/.test(cleaned)) return cleaned;
+  if (/^[1-9]\d{9,14}$/.test(cleaned)) return cleaned;
+  return null;
+}
 
 /** Convert Bengali numerals (০-৯) to ASCII digits (0-9). */
 export function toAsciiDigits(raw: unknown): string {
@@ -92,7 +108,7 @@ const optWhatsapp = () =>
     (v) => (typeof v === "string" ? v.trim() : ""),
     z.string().transform((s, ctx) => {
       if (!s) return "";
-      const wa = normalizeWhatsappNumber(s);
+      const wa = normalizeWhatsappInput(s);
       if (!wa) {
         ctx.addIssue({
           code: "custom",
