@@ -40,7 +40,7 @@ export default async function SettingsPage() {
           এখন: ({bn(s.measuredLph)} × {bn(s.hoursPerDay)} + {bn(s.tankLitres)}) ÷ ২০ = <b>{bn(rawJarCapacity(s))}</b> জার → মার্জিন বাদে <b>{bn(dailyCap(s))}</b> জার/দিন
           {s.capOverride ? " (ম্যানুয়াল ওভাররাইড চালু)" : ""}
         </p>
-        <ActionForm action={saveSettingsAction} submit="সেটিংস সংরক্ষণ করুন" resetOnOk={false}>
+        <ActionForm action={saveSettingsAction} schemaKey="settings" submit="সেটিংস সংরক্ষণ করুন" resetOnOk={false}>
           <div className="grid gap-4 sm:grid-cols-3">
             {n("measuredLph", "মেশিনের মাপা আউটপুট (লিটার/ঘণ্টা)", s.measuredLph, "লেবেল নয়, নিজে মেপে দিন", 1)}
             {n("hoursPerDay", "দৈনিক চালানোর ঘণ্টা", s.hoursPerDay, "১–২৪", 1)}
@@ -114,7 +114,7 @@ export default async function SettingsPage() {
             </li>
           ))}
         </ul>
-        <ActionForm action={addAreaAction} submit="এলাকা যুক্ত করুন">
+        <ActionForm action={addAreaAction} schemaKey="area" submit="এলাকা যুক্ত করুন">
           <div className="grid gap-3 sm:grid-cols-3">
             <input name="name" placeholder="এলাকার নাম" className="input sm:col-span-2" required />
             <input name="deliveryOrder" type="number" placeholder="ক্রম" className="input" />
@@ -177,6 +177,7 @@ export default async function SettingsPage() {
           </p>
           <ActionForm
             action={testWhatsappAction}
+            schemaKey="testWhatsapp"
             submit="🔔 টেস্ট WhatsApp পাঠান"
             resetOnOk={false}
             className="flex flex-wrap items-end gap-2 pt-2"

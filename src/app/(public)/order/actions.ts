@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { allowDirectOrder, rateLimit } from "@/lib/auth";
-import { fmtDate, labelOf, normalizePhone, SLOTS } from "@/lib/constants";
-import { bool, int, str } from "@/lib/form";
+import { fmtDate, labelOf, SLOTS } from "@/lib/constants";
 import { placeDirectOrder } from "@/lib/orders";
+import { directOrderSchema, parseWithSchema } from "@/lib/validation";
 
 export type DirectOrderState = {
   ok?: boolean;
   error?: string;
+  fieldErrors?: Record<string, string>;
   switchToExisting?: boolean;
   switchToNew?: boolean;
   order?: {
@@ -33,37 +34,33 @@ export async function directOrderAction(_prev: DirectOrderState, fd: FormData): 
     return { error: "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।" };
   }
 
-  const phone = normalizePhone(str(fd, "phone", 30));
-  if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।" };
-
-  const mode = str(fd, "mode") === "existing" ? "existing" : "new";
-  const date = str(fd, "date");
-  const slot = str(fd, "slot");
-  const jars = int(fd, "jars", 0);
-  const empties = int(fd, "empties", 0);
-  const notes = str(fd, "notes", 300);
+  const parsed = parseWithSchema(directOrderSchema, fd);
+  if (!parsed.ok) {
+    return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  }
+  const d = parsed.data;
 
   const res = await placeDirectOrder({
-    mode,
-    phone,
-    date,
-    slot,
-    jars,
-    empties,
-    notes,
+    mode: d.mode,
+    phone: d.phone,
+    date: d.date,
+    slot: d.slot,
+    jars: d.jars,
+    empties: d.empties,
+    notes: d.notes,
     newCustomer:
-      mode === "new"
+      d.mode === "new"
         ? {
-            name: str(fd, "name", 100),
-            type: str(fd, "type") || "family",
-            institutionName: str(fd, "institutionName", 150),
-            contactPerson: str(fd, "contactPerson", 100),
-            areaId: int(fd, "areaId", 0),
-            address: str(fd, "address", 300),
-            floor: int(fd, "floor", 1),
-            hasLift: str(fd, "hasLift") === "yes",
-            paymentMethod: str(fd, "paymentMethod") || "cash",
-            consent: bool(fd, "consent"),
+            name: d.name,
+            type: d.type,
+            institutionName: d.institutionName,
+            contactPerson: d.contactPerson,
+            areaId: d.areaId ?? 0,
+            address: d.address,
+            floor: d.floor,
+            hasLift: d.hasLift === "yes",
+            paymentMethod: d.paymentMethod,
+            consent: d.consent,
           }
         : undefined,
   });
@@ -88,9 +85,9 @@ export async function directOrderAction(_prev: DirectOrderState, fd: FormData): 
     ok: true,
     order: {
       id: res.orderId,
-      dateLabel: fmtDate(date),
-      slotLabel: labelOf(SLOTS, slot),
-      jars,
+      dateLabel: fmtDate(d.date),
+      slotLabel: labelOf(SLOTS, d.slot),
+      jars: d.jars,
       total: res.total,
       depositDue: res.depositDue,
       createdCustomer: res.createdCustomer,

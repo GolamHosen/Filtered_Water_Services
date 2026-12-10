@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
         </p>
       </Card>
       <Card title="তথ্য মুছে ফেলার অনুরোধ">
-        <ActionForm action={deletionRequestAction} submit="অনুরোধ পাঠান">
+        <ActionForm action={deletionRequestAction} schemaKey="privacyDeletion" submit="অনুরোধ পাঠান">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">নিবন্ধিত মোবাইল নম্বর</span>
             <input name="phone" className="input" type="tel" inputMode="numeric" placeholder="01XXXXXXXXX" required />

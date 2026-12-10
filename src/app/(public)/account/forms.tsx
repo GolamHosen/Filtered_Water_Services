@@ -24,7 +24,7 @@ export function OrderForm({
   const firstOpen = days.find((d) => !d.closed && d.remaining > 0)?.date;
 
   return (
-    <ActionForm action={placeOrderAction} submit="অর্ডার নিশ্চিত করুন" btnClass="btn btn-primary w-full text-lg" resetOnOk={false}>
+    <ActionForm action={placeOrderAction} schemaKey="accountOrder" submit="অর্ডার নিশ্চিত করুন" btnClass="btn btn-primary w-full text-lg" resetOnOk={false}>
       <div>
         <span className="mb-1.5 block text-sm font-semibold">ডেলিভারির দিন</span>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -77,7 +77,7 @@ export function OrderForm({
 
 export function PaymentForm({ bkash, nagad }: { bkash: string; nagad: string }) {
   return (
-    <ActionForm action={notifyPaymentAction} submit="পেমেন্ট জানান" className="space-y-3">
+    <ActionForm action={notifyPaymentAction} schemaKey="paymentNotify" submit="পেমেন্ট জানান" className="space-y-3">
       <p className="text-sm text-slate-600">
         {bkash && <>বিকাশ: <b>{bn(bkash)}</b>{" "}</>}
         {nagad && <>নগদ: <b>{bn(nagad)}</b></>}
@@ -85,12 +85,12 @@ export function PaymentForm({ bkash, nagad }: { bkash: string; nagad: string }) 
       </p>
       {(bkash || nagad) && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <select name="method" className="input" defaultValue="bkash">
+          <select name="method" className="input" defaultValue="bkash" required>
             <option value="bkash">বিকাশ</option>
             <option value="nagad">নগদ</option>
           </select>
-          <input name="amount" type="number" min={1} className="input" placeholder="টাকা" required />
-          <input name="trxId" className="input" placeholder="TrxID" required />
+          <input name="amount" type="number" min={1} max={100000} className="input" placeholder="টাকা" required />
+          <input name="trxId" className="input" placeholder="TrxID (যেমন 9AB12CD3)" minLength={6} maxLength={40} required />
         </div>
       )}
     </ActionForm>
@@ -99,7 +99,7 @@ export function PaymentForm({ bkash, nagad }: { bkash: string; nagad: string }) 
 
 export function SubscriptionForm({ tomorrow, defaultSlot }: { tomorrow: string; defaultSlot: string }) {
   return (
-    <ActionForm action={createSubscriptionAction} submit="নিয়মিত অর্ডার চালু করুন" className="space-y-3">
+    <ActionForm action={createSubscriptionAction} schemaKey="subscriptionCreate" submit="নিয়মিত অর্ডার চালু করুন" className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-4">
         <input name="jars" type="number" min={1} max={30} defaultValue={2} className="input" aria-label="জার" required />
         <select name="frequency" className="input" defaultValue="weekly" aria-label="ফ্রিকোয়েন্সি">

@@ -1,4 +1,9 @@
-export type FormState = { ok?: boolean; error?: string; message?: string };
+export type FormState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fieldErrors?: Record<string, string>;
+};
 
 export function str(fd: FormData, key: string, max = 500): string {
   const v = fd.get(key);

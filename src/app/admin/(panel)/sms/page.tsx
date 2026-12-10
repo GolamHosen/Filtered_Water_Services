@@ -28,7 +28,7 @@ export default async function SmsPage() {
         )}
       </Card>
       <Card title="বার্তা পাঠান">
-        <ActionForm action={sendCustomSmsAction} submit="পাঠান">
+        <ActionForm action={sendCustomSmsAction} schemaKey="customSms" submit="পাঠান">
           <div className="grid gap-3 sm:grid-cols-3">
             <input name="phone" placeholder="মোবাইল নম্বর" className="input" required />
             <input name="message" placeholder="বার্তা" className="input sm:col-span-2" required maxLength={300} />

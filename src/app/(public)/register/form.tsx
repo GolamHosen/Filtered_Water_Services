@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { CUSTOMER_TYPES, INSTITUTION_TYPES, PAYMENT_METHODS, SLOTS, SURVEY_PRICES, WATER_SOURCES } from "@/lib/constants";
 import type { FormState } from "@/lib/form";
+import { parseWithSchema, registerSchema } from "@/lib/validation";
 import { registerAction } from "./actions";
 
 type Area = { id: number; name: string };
+
+function FieldErr({ msg }: { msg?: string }) {
+  if (!msg) return null;
+  return <p className="mt-1 text-xs font-medium text-red-600">{msg}</p>;
+}
 
 function Label({ children }: { children: React.ReactNode }) {
   return <span className="mb-1.5 block text-sm font-semibold text-slate-800">{children}</span>;
@@ -27,10 +33,26 @@ function Choice({ name, options, defaultValue, required }: { name: string; optio
 
 export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open: boolean; directOrder: boolean }) {
   const [state, run, pending] = useActionState(registerAction, {} as FormState);
+  const [clientErr, setClientErr] = useState<{ error?: string; fieldErrors?: Record<string, string> }>({});
+  const [clearedServer, setClearedServer] = useState(false);
   const [type, setType] = useState("family");
   const [geo, setGeo] = useState<{ lat: string; lng: string } | null>(null);
   const [geoMsg, setGeoMsg] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
   const isInst = INSTITUTION_TYPES.includes(type);
+  const fieldErrors = clientErr.fieldErrors ?? (!clearedServer ? state.fieldErrors : undefined) ?? {};
+  const bannerError = clientErr.error ?? (!clearedServer ? state.error : undefined);
+
+  const clearField = (name: string) => {
+    setClearedServer(true);
+    if (!name || !clientErr.fieldErrors?.[name]) return;
+    setClientErr((prev) => {
+      const next = { ...prev.fieldErrors };
+      delete next[name];
+      const rem = Object.values(next);
+      return rem.length > 0 ? { error: rem[0], fieldErrors: next } : {};
+    });
+  };
 
   if (state.ok) {
     return (
@@ -73,10 +95,25 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
 
   return (
     <form
+      ref={formRef}
+      noValidate
       className="space-y-6"
+      onInput={(e) => clearField((e.target as HTMLElement | null)?.getAttribute("name") ?? "")}
+      onChange={(e) => clearField((e.target as HTMLElement | null)?.getAttribute("name") ?? "")}
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
+        const check = parseWithSchema(registerSchema, fd);
+        if (!check.ok) {
+          setClientErr({ error: check.error, fieldErrors: check.fieldErrors });
+          const firstKey = Object.keys(check.fieldErrors)[0];
+          if (firstKey && firstKey !== "_form") {
+            formRef.current?.querySelector<HTMLElement>(`[name="${firstKey}"]`)?.focus();
+          }
+          return;
+        }
+        setClientErr({});
+        setClearedServer(false);
         startTransition(() => run(fd));
       }}
     >
@@ -84,11 +121,13 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
         <h2 className="text-lg font-bold text-sky-800">১. আপনার পরিচয়</h2>
         <label className="block">
           <Label>নাম</Label>
-          <input name="name" className="input" required autoComplete="name" />
+          <input name="name" className="input" required minLength={2} maxLength={100} aria-invalid={fieldErrors.name ? "true" : undefined} autoComplete="name" />
+          <FieldErr msg={fieldErrors.name} />
         </label>
         <label className="block">
           <Label>মোবাইল নম্বর</Label>
-          <input name="phone" className="input" type="tel" inputMode="numeric" placeholder="01XXXXXXXXX" required autoComplete="tel" />
+          <input name="phone" className="input" type="tel" inputMode="numeric" placeholder="01XXXXXXXXX" required aria-invalid={fieldErrors.phone ? "true" : undefined} autoComplete="tel" />
+          <FieldErr msg={fieldErrors.phone} />
         </label>
         <div>
           <Label>গ্রাহকের ধরন</Label>
@@ -100,16 +139,19 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
               </label>
             ))}
           </div>
+          <FieldErr msg={fieldErrors.type} />
         </div>
         {isInst && (
           <div className="grid gap-4 rounded-xl bg-sky-50 p-4 sm:grid-cols-2">
             <label className="block">
               <Label>প্রতিষ্ঠানের নাম</Label>
-              <input name="institutionName" className="input" />
+              <input name="institutionName" className="input" required minLength={2} maxLength={150} aria-invalid={fieldErrors.institutionName ? "true" : undefined} />
+              <FieldErr msg={fieldErrors.institutionName} />
             </label>
             <label className="block">
               <Label>দায়িত্বপ্রাপ্ত ব্যক্তি</Label>
-              <input name="contactPerson" className="input" />
+              <input name="contactPerson" className="input" required minLength={2} maxLength={100} aria-invalid={fieldErrors.contactPerson ? "true" : undefined} />
+              <FieldErr msg={fieldErrors.contactPerson} />
             </label>
           </div>
         )}
@@ -119,7 +161,7 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
         <h2 className="text-lg font-bold text-sky-800">২. ঠিকানা</h2>
         <label className="block">
           <Label>এলাকা / মহল্লা / ওয়ার্ড</Label>
-          <select name="areaId" className="input" required defaultValue="">
+          <select name="areaId" className="input" required defaultValue="" aria-invalid={fieldErrors.areaId ? "true" : undefined}>
             <option value="" disabled>
               — বেছে নিন —
             </option>
@@ -129,10 +171,12 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
               </option>
             ))}
           </select>
+          <FieldErr msg={fieldErrors.areaId} />
         </label>
         <label className="block">
           <Label>বিস্তারিত ঠিকানা ও কাছের পরিচিত স্থান (ল্যান্ডমার্ক)</Label>
-          <textarea name="address" className="input" rows={2} required placeholder="যেমন: কলেজ মোড়ের পাশে, মসজিদের পেছনে, লাল বাড়ি" />
+          <textarea name="address" className="input" rows={2} required minLength={3} maxLength={300} aria-invalid={fieldErrors.address ? "true" : undefined} placeholder="যেমন: কলেজ মোড়ের পাশে, মসজিদের পেছনে, লাল বাড়ি" />
+          <FieldErr msg={fieldErrors.address} />
         </label>
         <input type="hidden" name="landmark" value="" />
         <div>
@@ -146,7 +190,8 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <Label>কত তলা?</Label>
-            <input name="floor" type="number" min={0} max={60} defaultValue={1} className="input" />
+            <input name="floor" type="number" min={0} max={60} defaultValue={1} className="input" aria-invalid={fieldErrors.floor ? "true" : undefined} />
+            <FieldErr msg={fieldErrors.floor} />
           </label>
           <div>
             <Label>লিফট আছে?</Label>
@@ -195,13 +240,14 @@ export function RegisterForm({ areas, open, directOrder }: { areas: Area[]; open
             </Link>
           </span>
         </label>
+        <FieldErr msg={fieldErrors.consent} />
         <label className="flex items-start gap-3 text-sm text-slate-600">
           <input type="checkbox" name="promo" className="mt-1 h-5 w-5 accent-sky-600" />
           <span>(ঐচ্ছিক) অফার ও প্রচারমূলক এসএমএস পেতে চাই।</span>
         </label>
-        {state.error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            {state.error}
+        {bannerError && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {bannerError}
           </p>
         )}
         <button type="submit" disabled={pending} className="btn btn-primary w-full text-lg">

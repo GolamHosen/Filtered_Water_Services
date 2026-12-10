@@ -6,8 +6,8 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { customers, objections } from "@/db/schema";
 import { getCustomer, rateLimit } from "@/lib/auth";
-import { normalizePhone, OBJECTION_CATEGORIES } from "@/lib/constants";
-import { str, type FormState } from "@/lib/form";
+import type { FormState } from "@/lib/form";
+import { loggedCustomerObjectionSchema, parseWithSchema, publicObjectionSchema } from "@/lib/validation";
 
 /** Submit a customer objection / complaint letter from either /account or public /objection. */
 export async function submitObjectionAction(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -20,15 +20,26 @@ export async function submitObjectionAction(_prev: FormState, fd: FormData): Pro
   let customerId: number | null = loggedCust?.id ?? null;
   let name: string;
   let phone: string | null;
+  let category: string;
+  let subject: string;
+  let message: string;
 
   if (loggedCust) {
-    name = str(fd, "name", 100) || loggedCust.institutionName || loggedCust.name;
+    const parsed = parseWithSchema(loggedCustomerObjectionSchema, fd);
+    if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+    name = parsed.data.name || loggedCust.institutionName || loggedCust.name;
     phone = loggedCust.phone;
+    category = parsed.data.category;
+    subject = parsed.data.subject;
+    message = parsed.data.message;
   } else {
-    name = str(fd, "name", 100);
-    if (name.length < 2) return { error: "অনুগ্রহ করে আপনার নাম লিখুন।" };
-    phone = normalizePhone(str(fd, "phone", 30));
-    if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।" };
+    const parsed = parseWithSchema(publicObjectionSchema, fd);
+    if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+    name = parsed.data.name;
+    phone = parsed.data.phone;
+    category = parsed.data.category;
+    subject = parsed.data.subject;
+    message = parsed.data.message;
 
     const [matched] = await db
       .select({ id: customers.id })
@@ -36,17 +47,6 @@ export async function submitObjectionAction(_prev: FormState, fd: FormData): Pro
       .where(eq(customers.phone, phone));
     if (matched) customerId = matched.id;
   }
-
-  const category = str(fd, "category", 40);
-  if (!OBJECTION_CATEGORIES.some((c) => c.value === category)) {
-    return { error: "অভিযোগের ধরন নির্বাচন করুন।" };
-  }
-
-  const subject = str(fd, "subject", 150);
-  if (subject.length < 3) return { error: "অভিযোগের সংক্ষিপ্ত বিষয় লিখুন (কমপক্ষে ৩ অক্ষর)।" };
-
-  const message = str(fd, "message", 2000);
-  if (message.length < 10) return { error: "বিস্তারিত অভিযোগপত্র লিখুন (কমপক্ষে ১০ অক্ষর)।" };
 
   await db.insert(objections).values({
     customerId,
@@ -69,4 +69,3 @@ export async function submitObjectionAction(_prev: FormState, fd: FormData): Pro
     message: "আপনার অভিযোগপত্র জমা হয়েছে। অ্যাডমিন দ্রুত এটি দেখে প্রয়োজনীয় ব্যবস্থা নেবেন।",
   };
 }
-

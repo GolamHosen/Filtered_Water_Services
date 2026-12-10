@@ -56,7 +56,7 @@ export function DashboardQuickPanel({
       </div>
 
       {tab === "stock" && (
-        <ActionForm action={addStockAction} submit="স্টক সংরক্ষণ করুন" resetOnOk={false} className="space-y-3">
+        <ActionForm action={addStockAction} schemaKey="stock" submit="স্টক সংরক্ষণ করুন" resetOnOk={false} className="space-y-3">
           <input type="hidden" name="date" value={today} />
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
@@ -76,7 +76,7 @@ export function DashboardQuickPanel({
       )}
 
       {tab === "expense" && (
-        <ActionForm action={addExpenseAction} submit="খরচ যুক্ত করুন" className="space-y-3">
+        <ActionForm action={addExpenseAction} schemaKey="expense" submit="খরচ যুক্ত করুন" className="space-y-3">
           <input type="hidden" name="date" value={today} />
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
@@ -99,7 +99,7 @@ export function DashboardQuickPanel({
       )}
 
       {tab === "sms" && (
-        <ActionForm action={sendCustomSmsAction} submit="এসএমএস পাঠান" className="space-y-3">
+        <ActionForm action={sendCustomSmsAction} schemaKey="customSms" submit="এসএমএস পাঠান" className="space-y-3">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-slate-700">মোবাইল নম্বর</span>
             <input name="phone" type="tel" placeholder="01XXXXXXXXX" className="input !py-2 text-sm" required />

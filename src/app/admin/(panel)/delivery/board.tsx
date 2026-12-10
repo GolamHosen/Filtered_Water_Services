@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { deliveryMarkApiSchema } from "@/lib/validation";
 
 export type DeliveryRow = {
   id: number;
@@ -69,6 +70,7 @@ export function DeliveryBoard({ rows }: { rows: DeliveryRow[] }) {
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const queued = useSyncExternalStore(subscribeQueue, () => readQueue().length, () => 0);
   const [busy, setBusy] = useState<number | null>(null);
+  const [rowErr, setRowErr] = useState<Record<number, string>>({});
   const flushingRef = useRef(false);
   const [vals, setVals] = useState<Record<number, Payload>>(() =>
     Object.fromEntries(
@@ -117,7 +119,18 @@ export function DeliveryBoard({ rows }: { rows: DeliveryRow[] }) {
   }, [flush]);
 
   async function submit(r: DeliveryRow) {
-    const p = vals[r.id];
+    const raw = vals[r.id];
+    const parsed = deliveryMarkApiSchema.safeParse(raw);
+    if (!parsed.success) {
+      setRowErr((e) => ({ ...e, [r.id]: parsed.error.issues[0]?.message ?? "সংখ্যা সঠিক নয়।" }));
+      return;
+    }
+    const p = parsed.data;
+    setRowErr((e) => {
+      const next = { ...e };
+      delete next[r.id];
+      return next;
+    });
     setBusy(r.id);
     try {
       const res = await fetch("/api/delivery/mark", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
@@ -127,7 +140,7 @@ export function DeliveryBoard({ rows }: { rows: DeliveryRow[] }) {
       } else if (res.status >= 500) throw new Error("server");
       else {
         const j = await res.json().catch(() => ({}));
-        alert(j.error || "সংরক্ষণ করা যায়নি");
+        setRowErr((e) => ({ ...e, [r.id]: j.error || "সংরক্ষণ করা যায়নি" }));
       }
     } catch {
       const q = readQueue().filter((x) => x.orderId !== r.id);
@@ -204,6 +217,11 @@ export function DeliveryBoard({ rows }: { rows: DeliveryRow[] }) {
                         <label className="text-xs font-semibold">এর মধ্যে জামানত ৳<input type="number" inputMode="numeric" className="input mt-1" value={p.depositCollected} onChange={(e) => set(r.id, "depositCollected", Number(e.target.value))} /></label>
                       </div>
                       <p className="text-xs text-slate-500">বিল ৳{bn(r.total)}{r.depositDue > 0 ? ` + জামানত ৳${bn(r.depositDue)}` : ""}। মাসিক বিলের গ্রাহক হলে নগদ ০ দিন।</p>
+                      {rowErr[r.id] && (
+                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                          {rowErr[r.id]}
+                        </p>
+                      )}
                       <button onClick={() => void submit(r)} disabled={busy === r.id} className="btn btn-primary w-full text-lg">
                         {busy === r.id ? "সংরক্ষণ হচ্ছে…" : "✔ ডেলিভারি হয়েছে"}
                       </button>

@@ -53,7 +53,7 @@ export default async function ProductionPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="উৎপাদন লগ">
-          <ActionForm action={addProductionAction} submit="যুক্ত করুন" className="mb-4 space-y-3">
+          <ActionForm action={addProductionAction} schemaKey="production" submit="যুক্ত করুন" className="mb-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <input type="date" name="date" defaultValue={today} className="input" />
               <input name="machineHours" type="number" step="0.1" min={0} placeholder="মেশিন ঘণ্টা" className="input" required />
@@ -78,7 +78,7 @@ export default async function ProductionPage() {
         </Card>
 
         <Card title="জার ধোয়া ও বাতিল লগ">
-          <ActionForm action={addWashAction} submit="যুক্ত করুন" className="mb-4 space-y-3">
+          <ActionForm action={addWashAction} schemaKey="wash" submit="যুক্ত করুন" className="mb-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-3">
               <input type="date" name="date" defaultValue={today} className="input" />
               <input name="batch" placeholder="ব্যাচ নং" className="input" />
@@ -104,7 +104,7 @@ export default async function ProductionPage() {
       </div>
 
       <Card title="স্টক (ভরা জার ও ট্যাংকের পানি)">
-        <ActionForm action={addStockAction} submit="স্টক হালনাগাদ করুন" className="mb-4 space-y-3">
+        <ActionForm action={addStockAction} schemaKey="stock" submit="স্টক হালনাগাদ করুন" className="mb-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <input type="date" name="date" defaultValue={today} className="input" />
             <input name="filledJars" type="number" min={0} placeholder="ভরা জার স্টকে" className="input" required />

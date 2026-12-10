@@ -69,7 +69,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       </div>
 
       <Card title="দ্রুত পেমেন্ট এন্ট্রি">
-        <ActionForm action={quickPaymentAction} submit="পেমেন্ট সংরক্ষণ করুন">
+        <ActionForm action={quickPaymentAction} schemaKey="quickPayment" submit="পেমেন্ট সংরক্ষণ করুন">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <input name="customer" list="billing-customers" placeholder="গ্রাহকের নাম বা মোবাইল…" className="input lg:col-span-2" required autoComplete="off" />
             <datalist id="billing-customers">

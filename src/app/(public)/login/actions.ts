@@ -5,14 +5,15 @@ import { and, count, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, otpCodes } from "@/db/schema";
 import { hashCode, rateLimit, setCustomerSession, clearCustomerSession, safeEqual } from "@/lib/auth";
-import { normalizePhone } from "@/lib/constants";
 import { sendSms, smsConfigured } from "@/lib/sms";
+import { sendOtpSchema, verifyOtpSchema } from "@/lib/validation";
 
 export type OtpResult = { ok: boolean; error?: string; phone?: string; demoCode?: string };
 
 export async function sendOtp(rawPhone: string): Promise<OtpResult> {
-  const phone = normalizePhone(rawPhone);
-  if (!phone) return { ok: false, error: "সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।" };
+  const parsed = sendOtpSchema.safeParse({ phone: rawPhone });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।" };
+  const phone = parsed.data.phone;
   if (!rateLimit(`otp:${phone}`, 5, 60 * 60 * 1000)) return { ok: false, error: "অনেকবার কোড চাওয়া হয়েছে। এক ঘণ্টা পরে চেষ্টা করুন।" };
 
   const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
@@ -35,9 +36,9 @@ export async function sendOtp(rawPhone: string): Promise<OtpResult> {
 }
 
 export async function verifyOtp(rawPhone: string, code: string): Promise<OtpResult> {
-  const phone = normalizePhone(rawPhone);
-  if (!phone) return { ok: false, error: "মোবাইল নম্বর সঠিক নয়।" };
-  const clean = code.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "");
+  const parsed = verifyOtpSchema.safeParse({ phone: rawPhone, code });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "মোবাইল নম্বর বা ওটিপি কোড সঠিক নয়।" };
+  const { phone, code: clean } = parsed.data;
 
   const [otp] = await db.select().from(otpCodes).where(eq(otpCodes.phone, phone));
   if (!otp || otp.expiresAt < new Date()) return { ok: false, error: "কোডের মেয়াদ শেষ। নতুন কোড নিন।" };

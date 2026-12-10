@@ -143,6 +143,7 @@ function AdminObjectionCard({ item, expandOpen = false, hideCustomerLink = false
       {open && (
         <ActionForm
           action={runUpdate}
+          schemaKey="objectionUpdate"
           submit="সংরক্ষণ করুন"
           resetOnOk={false}
           className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5"

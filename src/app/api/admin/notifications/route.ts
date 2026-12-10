@@ -9,6 +9,7 @@ import {
   fetchDashboardFeed,
   fetchNotificationCounts,
 } from "@/lib/order-notifications";
+import { formatZodErrors, notificationActionApiSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -44,31 +45,32 @@ export async function POST(request: Request) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = await request.json();
   } catch {
     return Response.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  const action = typeof body.action === "string" ? body.action : "";
+  const parsed = notificationActionApiSchema.safeParse(body);
+  if (!parsed.success) {
+    const { error, fieldErrors } = formatZodErrors(parsed.error);
+    return Response.json({ ok: false, error, fieldErrors }, { status: 400 });
+  }
+  const payload = parsed.data;
 
-  if (action === "mark_read") {
-    const id = Number(body.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return Response.json({ ok: false, error: "Invalid notification id" }, { status: 400 });
-    }
+  if (payload.action === "mark_read") {
     await db
       .update(orderNotifications)
       .set({ status: "read", readAt: new Date() })
-      .where(and(eq(orderNotifications.id, id), eq(orderNotifications.channel, "dashboard")));
+      .where(and(eq(orderNotifications.id, payload.id), eq(orderNotifications.channel, "dashboard")));
     revalidatePath("/admin", "layout");
     revalidatePath("/admin");
     revalidatePath("/admin/notifications");
     return Response.json({ ok: true });
   }
 
-  if (action === "mark_all_read") {
+  if (payload.action === "mark_all_read") {
     await db
       .update(orderNotifications)
       .set({ status: "read", readAt: new Date() })
@@ -79,16 +81,12 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
-  if (action === "confirm_order") {
-    const orderId = Number(body.orderId);
-    if (!Number.isInteger(orderId) || orderId <= 0) {
-      return Response.json({ ok: false, error: "Invalid order id" }, { status: 400 });
-    }
-    await db.update(orders).set({ status: "confirmed" }).where(and(eq(orders.id, orderId), eq(orders.status, "new")));
+  if (payload.action === "confirm_order") {
+    await db.update(orders).set({ status: "confirmed" }).where(and(eq(orders.id, payload.orderId), eq(orders.status, "new")));
     await db
       .update(orderNotifications)
       .set({ status: "read", readAt: new Date() })
-      .where(and(eq(orderNotifications.orderId, orderId), eq(orderNotifications.channel, "dashboard"), eq(orderNotifications.status, "unread")));
+      .where(and(eq(orderNotifications.orderId, payload.orderId), eq(orderNotifications.channel, "dashboard"), eq(orderNotifications.status, "unread")));
     revalidatePath("/admin", "layout");
     revalidatePath("/admin");
     revalidatePath("/admin/orders");
@@ -96,17 +94,9 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
-  if (action === "retry_whatsapp") {
-    const orderId = Number(body.orderId);
-    if (!Number.isInteger(orderId) || orderId <= 0) {
-      return Response.json({ ok: false, error: "Invalid order id" }, { status: 400 });
-    }
-    const result = await dispatchWhatsappForOrder(orderId);
-    revalidatePath("/admin", "layout");
-    revalidatePath("/admin");
-    revalidatePath("/admin/notifications");
-    return Response.json({ ok: result.ok, result }, { status: result.status === "failed" ? 502 : 200 });
-  }
-
-  return Response.json({ ok: false, error: "Unknown action" }, { status: 400 });
+  const result = await dispatchWhatsappForOrder(payload.orderId);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/admin/notifications");
+  return Response.json({ ok: result.ok, result }, { status: result.status === "failed" ? 502 : 200 });
 }

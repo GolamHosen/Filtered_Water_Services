@@ -25,7 +25,7 @@ export default async function AdminLoginPage() {
           <h1 className="mt-2 text-xl font-bold">স্টাফ লগইন</h1>
           <p className="text-sm text-slate-600">অ্যাডমিন বা ডেলিভারি স্টাফ</p>
         </div>
-        <ActionForm action={staffLoginAction} submit="প্রবেশ করুন" btnClass="btn btn-primary w-full">
+        <ActionForm action={staffLoginAction} schemaKey="staffLogin" submit="প্রবেশ করুন" btnClass="btn btn-primary w-full">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">আপনার নাম (ডেলিভারি স্টাফের জন্য)</span>
             <input name="name" className="input" autoComplete="name" />

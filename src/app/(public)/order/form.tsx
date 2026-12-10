@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { bn, CUSTOMER_TYPES, INSTITUTION_TYPES, PAYMENT_METHODS, SLOTS } from "@/lib/constants";
 import type { DayChipOption } from "@/lib/orders";
+import { directOrderSchema, parseWithSchema } from "@/lib/validation";
 import { directOrderAction, type DirectOrderState } from "./actions";
+
+function FieldErr({ msg }: { msg?: string }) {
+  if (!msg) return null;
+  return <p className="mt-1 text-xs font-medium text-red-600">{msg}</p>;
+}
 
 type Area = { id: number; name: string };
 
@@ -43,6 +49,8 @@ function DirectOrderInner({
 }: Props & { onReset: () => void }) {
   const [state, run, pending] = useActionState(directOrderAction, {} as DirectOrderState);
   const [dismissedState, setDismissedState] = useState<DirectOrderState | null>(null);
+  const [clientErr, setClientErr] = useState<{ error?: string; fieldErrors?: Record<string, string> }>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<"new" | "existing">(initialMode);
   const [phone, setPhone] = useState("");
   const [type, setType] = useState("family");
@@ -57,6 +65,7 @@ function DirectOrderInner({
 
   function switchMode(next: "new" | "existing") {
     setMode(next);
+    setClientErr({});
     setDismissedState(state);
   }
 
@@ -111,14 +120,41 @@ function DirectOrderInner({
 
   const isInst = INSTITUTION_TYPES.includes(type);
   const showError = Boolean(state.error && dismissedState !== state);
+  const fieldErrors = clientErr.fieldErrors ?? (showError ? state.fieldErrors : undefined) ?? {};
+  const bannerError = clientErr.error ?? (showError ? state.error : undefined);
+
+  const clearField = (name: string) => {
+    setDismissedState(state);
+    if (!name || !clientErr.fieldErrors?.[name]) return;
+    setClientErr((prev) => {
+      const next = { ...prev.fieldErrors };
+      delete next[name];
+      const rem = Object.values(next);
+      return rem.length > 0 ? { error: rem[0], fieldErrors: next } : {};
+    });
+  };
 
   return (
     <form
+      ref={formRef}
+      noValidate
       className="space-y-6"
+      onInput={(e) => clearField((e.target as HTMLElement | null)?.getAttribute("name") ?? "")}
+      onChange={(e) => clearField((e.target as HTMLElement | null)?.getAttribute("name") ?? "")}
       onSubmit={(e) => {
         e.preventDefault();
-        setDismissedState(null);
         const fd = new FormData(e.currentTarget);
+        const check = parseWithSchema(directOrderSchema, fd);
+        if (!check.ok) {
+          setClientErr({ error: check.error, fieldErrors: check.fieldErrors });
+          const firstKey = Object.keys(check.fieldErrors)[0];
+          if (firstKey && firstKey !== "_form") {
+            formRef.current?.querySelector<HTMLElement>(`[name="${firstKey}"]`)?.focus();
+          }
+          return;
+        }
+        setClientErr({});
+        setDismissedState(null);
         startTransition(() => run(fd));
       }}
     >
@@ -153,11 +189,13 @@ function DirectOrderInner({
             inputMode="numeric"
             placeholder="01XXXXXXXXX"
             value={phone}
+            aria-invalid={fieldErrors.phone ? "true" : undefined}
             onChange={(e) => setPhone(e.target.value)}
             className="input"
             autoComplete="tel"
             required
           />
+          <FieldErr msg={fieldErrors.phone} />
           {mode === "existing" && (
             <span className="mt-1 block text-xs text-slate-500">আগে নিবন্ধন বা অর্ডার করা মোবাইল নম্বর দিন — ওটিপি ছাড়াই অর্ডার হবে।</span>
           )}
@@ -168,11 +206,12 @@ function DirectOrderInner({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-slate-800">আপনার নাম</span>
-                <input name="name" className="input" placeholder="পূর্ণ নাম" autoComplete="name" required />
+                <input name="name" className="input" placeholder="পূর্ণ নাম" minLength={2} maxLength={100} aria-invalid={fieldErrors.name ? "true" : undefined} autoComplete="name" required />
+                <FieldErr msg={fieldErrors.name} />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-slate-800">এলাকা / মহল্লা / ওয়ার্ড</span>
-                <select name="areaId" className="input" required defaultValue="">
+                <select name="areaId" className="input" required defaultValue="" aria-invalid={fieldErrors.areaId ? "true" : undefined}>
                   <option value="" disabled>
                     — বেছে নিন —
                   </option>
@@ -182,6 +221,7 @@ function DirectOrderInner({
                     </option>
                   ))}
                 </select>
+                <FieldErr msg={fieldErrors.areaId} />
               </label>
             </div>
 
@@ -208,11 +248,13 @@ function DirectOrderInner({
               <div className="grid gap-4 rounded-xl bg-sky-50 p-4 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-semibold text-slate-800">প্রতিষ্ঠানের নাম</span>
-                  <input name="institutionName" className="input" required />
+                  <input name="institutionName" className="input" minLength={2} maxLength={150} aria-invalid={fieldErrors.institutionName ? "true" : undefined} required />
+                  <FieldErr msg={fieldErrors.institutionName} />
                 </label>
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-semibold text-slate-800">দায়িত্বপ্রাপ্ত ব্যক্তি</span>
-                  <input name="contactPerson" className="input" required />
+                  <input name="contactPerson" className="input" minLength={2} maxLength={100} aria-invalid={fieldErrors.contactPerson ? "true" : undefined} required />
+                  <FieldErr msg={fieldErrors.contactPerson} />
                 </label>
               </div>
             )}
@@ -223,9 +265,13 @@ function DirectOrderInner({
                 name="address"
                 rows={2}
                 className="input"
+                minLength={3}
+                maxLength={300}
+                aria-invalid={fieldErrors.address ? "true" : undefined}
                 placeholder="যেমন: কলেজ মোড়ের পাশে, মসজিদের পেছনে, লাল বাড়ি"
                 required
               />
+              <FieldErr msg={fieldErrors.address} />
             </label>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -404,16 +450,17 @@ function DirectOrderInner({
             </span>
           </label>
         )}
+        {mode === "new" && <FieldErr msg={fieldErrors.consent} />}
 
-        {showError && (
-          <div role="alert" className="space-y-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            <p>{state.error}</p>
-            {state.switchToExisting && (
+        {bannerError && (
+          <div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <p>{bannerError}</p>
+            {showError && state.switchToExisting && (
               <button type="button" onClick={() => switchMode("existing")} className="btn btn-ghost btn-sm !bg-white">
                 নিবন্ধিত গ্রাহক হিসেবে অর্ডার দিন →
               </button>
             )}
-            {state.switchToNew && (
+            {showError && state.switchToNew && (
               <button type="button" onClick={() => switchMode("new")} className="btn btn-ghost btn-sm !bg-white">
                 নতুন গ্রাহক হিসেবে নাম ও ঠিকানা দিন →
               </button>

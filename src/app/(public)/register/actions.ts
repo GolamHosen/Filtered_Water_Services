@@ -1,69 +1,61 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { db } from "@/db";
 import { areas, customers } from "@/db/schema";
-import { CUSTOMER_TYPES, INSTITUTION_TYPES, normalizePhone, PAYMENT_METHODS, SLOTS, SURVEY_PRICES, WATER_SOURCES } from "@/lib/constants";
-import { bool, int, str, type FormState } from "@/lib/form";
 import { rateLimit } from "@/lib/auth";
-import { headers } from "next/headers";
-
-const has = (list: readonly { value: string }[], v: string) => list.some((x) => x.value === v);
+import { INSTITUTION_TYPES } from "@/lib/constants";
+import type { FormState } from "@/lib/form";
+import { parseWithSchema, registerSchema } from "@/lib/validation";
 
 export async function registerAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0] ?? "local";
-  if (!rateLimit(`reg:${ip}`, 20, 60 * 60 * 1000)) return { error: "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।" };
+  if (!rateLimit(`reg:${ip}`, 20, 60 * 60 * 1000)) {
+    return { error: "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।" };
+  }
 
-  const name = str(fd, "name", 100);
-  const phone = normalizePhone(str(fd, "phone", 30));
-  const type = str(fd, "type");
-  const areaId = int(fd, "areaId", 0);
-  const address = str(fd, "address", 300);
+  const parsed = parseWithSchema(registerSchema, fd);
+  if (!parsed.ok) {
+    return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  }
+  const d = parsed.data;
 
-  if (name.length < 2) return { error: "আপনার নাম লিখুন।" };
-  if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।" };
-  if (!has(CUSTOMER_TYPES, type)) return { error: "গ্রাহকের ধরন বেছে নিন।" };
-  const isInst = INSTITUTION_TYPES.includes(type);
-  const institutionName = str(fd, "institutionName", 150);
-  const contactPerson = str(fd, "contactPerson", 100);
-  if (isInst && (!institutionName || !contactPerson)) return { error: "প্রতিষ্ঠানের নাম ও দায়িত্বপ্রাপ্ত ব্যক্তির নাম দিন।" };
-  if (!areaId) return { error: "এলাকা/মহল্লা বেছে নিন।" };
-  const [area] = await db.select({ id: areas.id }).from(areas).where(eq(areas.id, areaId));
-  if (!area) return { error: "এলাকা সঠিক নয়।" };
-  if (address.length < 3) return { error: "বিস্তারিত ঠিকানা ও কাছের পরিচিত স্থান লিখুন।" };
-  if (!bool(fd, "consent")) return { error: "চালিয়ে যেতে তথ্য ব্যবহারের সম্মতি দিতে হবে।" };
+  const [area] = await db.select({ id: areas.id }).from(areas).where(eq(areas.id, d.areaId));
+  if (!area) {
+    return { error: "এলাকা সঠিক নয়।", fieldErrors: { areaId: "এলাকা সঠিক নয়।" } };
+  }
 
-  const weeklyJars = Math.max(0, Math.min(int(fd, "weeklyJars", 0), 500));
-  const surveyPrice = str(fd, "surveyPrice");
-  const payment = str(fd, "paymentMethod");
-  const slot = str(fd, "deliveryPref");
-  const source = str(fd, "currentSource");
-  const latRaw = parseFloat(str(fd, "lat"));
-  const lngRaw = parseFloat(str(fd, "lng"));
+  const [existing] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, d.phone));
+  if (existing) {
+    return {
+      error: "এই নম্বরটি আগেই নিবন্ধিত। অনুগ্রহ করে লগইন করুন।",
+      fieldErrors: { phone: "এই নম্বরটি আগেই নিবন্ধিত।" },
+    };
+  }
 
-  const [existing] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
-  if (existing) return { error: "এই নম্বরটি আগেই নিবন্ধিত। অনুগ্রহ করে লগইন করুন।" };
+  const isInst = INSTITUTION_TYPES.includes(d.type);
 
   await db.insert(customers).values({
-    name,
-    phone,
-    type,
-    institutionName: isInst ? institutionName : "",
-    contactPerson: isInst ? contactPerson : "",
-    areaId,
-    address,
-    landmark: str(fd, "landmark", 200),
-    lat: Number.isFinite(latRaw) && Math.abs(latRaw) <= 90 ? latRaw : null,
-    lng: Number.isFinite(lngRaw) && Math.abs(lngRaw) <= 180 ? lngRaw : null,
-    floor: Math.max(0, Math.min(int(fd, "floor", 1), 60)),
-    hasLift: str(fd, "hasLift") === "yes",
-    weeklyJars,
-    surveyPrice: has(SURVEY_PRICES, surveyPrice) ? surveyPrice : null,
-    currentSource: has(WATER_SOURCES, source) ? source : null,
-    deliveryPref: has(SLOTS, slot) ? slot : null,
-    paymentMethod: has(PAYMENT_METHODS, payment) ? payment : "cash",
+    name: d.name,
+    phone: d.phone,
+    type: d.type,
+    institutionName: isInst ? d.institutionName : "",
+    contactPerson: isInst ? d.contactPerson : "",
+    areaId: d.areaId,
+    address: d.address,
+    landmark: d.landmark,
+    lat: d.lat,
+    lng: d.lng,
+    floor: d.floor,
+    hasLift: d.hasLift === "yes",
+    weeklyJars: d.weeklyJars,
+    surveyPrice: d.surveyPrice || null,
+    currentSource: d.currentSource || null,
+    deliveryPref: d.deliveryPref || null,
+    paymentMethod: d.paymentMethod,
     consentAt: new Date(),
-    promoConsent: bool(fd, "promo"),
+    promoConsent: d.promo,
     source: "web",
     status: "lead",
   });

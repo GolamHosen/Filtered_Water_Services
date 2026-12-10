@@ -319,7 +319,7 @@ export default async function Dashboard({
             <p className="font-semibold">🔄 আজ ও আগামীকালের জন্য {bn(dueSubs.length)}টি নিয়মিত (সাবস্ক্রিপশন) অর্ডার তৈরি বাকি আছে</p>
             <p className="text-xs text-sky-700">এক ক্লিকেই সক্রিয় সাবস্ক্রিপশন থেকে অর্ডার তৈরি করুন।</p>
           </div>
-          <ActionForm action={generateOrdersAction} submit="অর্ডার তৈরি করুন" resetOnOk={false} className="flex items-center gap-2" btnClass="btn btn-primary btn-sm">
+          <ActionForm action={generateOrdersAction} schemaKey="generateOrders" submit="অর্ডার তৈরি করুন" resetOnOk={false} className="flex items-center gap-2" btnClass="btn btn-primary btn-sm">
             <input type="hidden" name="days" value="1" />
           </ActionForm>
         </div>

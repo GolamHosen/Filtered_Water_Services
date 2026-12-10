@@ -83,7 +83,7 @@ export default async function QualityAdminPage() {
 
       <Card title="রক্ষণাবেক্ষণ সূচি (ফিল্টার, মেমব্রেন, UV ল্যাম্প)">
         <p className="mb-3 text-xs text-slate-500">নির্দিষ্ট মাস ধরে নেবেন না — আপনার সরবরাহকারীর লিখিত মানদণ্ড অনুযায়ী পরবর্তী তারিখ ঠিক করুন।</p>
-        <ActionForm action={addMaintenanceAction} submit="যুক্ত করুন" className="mb-4 space-y-3">
+        <ActionForm action={addMaintenanceAction} schemaKey="maintenance" submit="যুক্ত করুন" className="mb-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-4">
             <input name="item" placeholder="আইটেম (যেমন: UV ল্যাম্প)" className="input" required />
             <label className="text-xs font-semibold">সর্বশেষ বদল<input type="date" name="lastChangedOn" className="input mt-1" /></label>

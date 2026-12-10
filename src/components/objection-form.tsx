@@ -14,7 +14,12 @@ type Props = {
 /** Formal customer objection letter form used on /objection and /account. */
 export function ObjectionForm({ customer }: Props) {
   return (
-    <ActionForm action={submitObjectionAction} submit="অভিযোগপত্র পাঠান" btnClass="btn btn-primary w-full sm:w-auto">
+    <ActionForm
+      action={submitObjectionAction}
+      schemaKey={customer ? "loggedObjection" : "publicObjection"}
+      submit="অভিযোগপত্র পাঠান"
+      btnClass="btn btn-primary w-full sm:w-auto"
+    >
       {customer ? (
         <div className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-sm text-sky-900">
           প্রেরক: <b>{customer.name}</b> ({bn(customer.phone)})

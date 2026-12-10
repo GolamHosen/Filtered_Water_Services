@@ -23,7 +23,7 @@ export default async function SubscriptionsPage() {
       <PageTitle title="নিয়মিত অর্ডার (সাবস্ক্রিপশন)" sub="সক্রিয় সাবস্ক্রিপশন থেকে স্বয়ংক্রিয়ভাবে অর্ডার তৈরি করুন। প্রতিদিন সকালে একবার চালান।" />
       <div className="grid gap-5 md:grid-cols-2">
         <Card title="অর্ডার তৈরি করুন">
-          <ActionForm action={generateOrdersAction} submit="অর্ডার তৈরি করুন" resetOnOk={false}>
+          <ActionForm action={generateOrdersAction} schemaKey="generateOrders" submit="অর্ডার তৈরি করুন" resetOnOk={false}>
             <label className="block text-sm font-semibold">
               আজ থেকে কত দিন পর্যন্ত?
               <select name="days" className="input mt-1" defaultValue="1">
@@ -36,7 +36,7 @@ export default async function SubscriptionsPage() {
           </ActionForm>
         </Card>
         <Card title="নতুন সাবস্ক্রিপশন (গ্রাহকের পক্ষে)">
-          <ActionForm action={createSubscriptionStaff} submit="যুক্ত করুন">
+          <ActionForm action={createSubscriptionStaff} schemaKey="staffSubscription" submit="যুক্ত করুন">
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="customer" placeholder="গ্রাহকের মোবাইল" className="input" required />
               <input name="jars" type="number" min={1} defaultValue={2} className="input" required />

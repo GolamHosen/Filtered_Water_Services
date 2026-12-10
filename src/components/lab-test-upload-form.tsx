@@ -5,6 +5,7 @@ import { startTransition, useActionState, useCallback, useRef, useState, type Ch
 import { addLabAction } from "@/app/admin/(panel)/actions";
 import { LAB_RESULTS, SAMPLE_STAGES } from "@/lib/constants";
 import type { FormState } from "@/lib/form";
+import { labTestSchema, parseWithSchema } from "@/lib/validation";
 
 const MAX_MB_BYTES = 10 * 1024 * 1024;
 
@@ -32,6 +33,7 @@ function InnerLabForm({
   );
 
   const [state, run, pending] = useActionState(wrappedAction, {} as FormState);
+  const [clientError, setClientError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [uploading, setUploading] = useState(false);
@@ -95,10 +97,16 @@ function InnerLabForm({
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (uploading) return;
+    setClientError("");
     const fd = new FormData(e.currentTarget);
     if (mode === "upload") {
       if (uploadedUrl) fd.set("fileUrl", uploadedUrl);
       else fd.delete("fileUrl");
+    }
+    const check = parseWithSchema(labTestSchema, fd);
+    if (!check.ok) {
+      setClientError(check.error);
+      return;
     }
     startTransition(() => {
       run(fd);
@@ -109,7 +117,15 @@ function InnerLabForm({
   const inputPad = compact ? "!py-2 text-sm" : "";
 
   return (
-    <form onSubmit={handleSubmit} onChange={onDirty} className={compact ? "space-y-2.5" : "mb-4 space-y-3"}>
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      onChange={() => {
+        setClientError("");
+        onDirty();
+      }}
+      className={compact ? "space-y-2.5" : "mb-4 space-y-3"}
+    >
       <div className={compact ? "grid grid-cols-2 gap-2.5" : "grid gap-3 sm:grid-cols-3"}>
         <input type="date" name="date" defaultValue={today} className={`input ${inputPad}`} />
         <select name="sampleStage" defaultValue="raw" className={`input ${inputPad}`}>
@@ -217,9 +233,9 @@ function InnerLabForm({
         </p>
       )}
 
-      {state.error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
-          {state.error}
+      {(clientError || state.error) && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
+          {clientError || state.error}
         </p>
       )}
 

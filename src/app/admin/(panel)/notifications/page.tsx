@@ -112,6 +112,7 @@ export default async function NotificationsPage({
 
           <ActionForm
             action={testWhatsappAction}
+            schemaKey="testWhatsapp"
             submit="🔔 টেস্ট WhatsApp পাঠান"
             resetOnOk={false}
             className="flex flex-wrap items-end gap-2 pt-1"

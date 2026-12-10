@@ -53,7 +53,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         ))}
       </div>
       <Card title="নতুন খরচ">
-        <ActionForm action={addExpenseAction} submit="খরচ যুক্ত করুন">
+        <ActionForm action={addExpenseAction} schemaKey="expense" submit="খরচ যুক্ত করুন">
           <div className="grid gap-3 sm:grid-cols-4">
             <input type="date" name="date" defaultValue={today} className="input" />
             <Select name="category" options={EXPENSE_CATEGORIES} defaultValue="power" />

@@ -15,7 +15,7 @@ export default async function NewCustomerPage() {
     <div className="mx-auto max-w-3xl">
       <PageTitle title="নতুন গ্রাহক (স্টাফ এন্ট্রি)" sub="ফোনে বা সরাসরি পাওয়া গ্রাহক বা প্রতিষ্ঠানের তথ্য এখানে যুক্ত করুন।" />
       <Card>
-        <ActionForm action={createCustomerAction} submit="গ্রাহক সংরক্ষণ করুন" resetOnOk={false}>
+        <ActionForm action={createCustomerAction} schemaKey="adminCreateCustomer" submit="গ্রাহক সংরক্ষণ করুন" resetOnOk={false}>
           <Field label="মোবাইল নম্বর">
             <input name="phone" type="tel" className="input" placeholder="01XXXXXXXXX" required />
           </Field>

@@ -91,7 +91,7 @@ export default async function CustomerProfile({ params }: { params: Promise<{ id
               </>
             )}
           </p>
-          <ActionForm action={updateCustomerAction.bind(null, id)} submit="সংরক্ষণ করুন" resetOnOk={false}>
+          <ActionForm action={updateCustomerAction.bind(null, id)} schemaKey="adminUpdateCustomer" submit="সংরক্ষণ করুন" resetOnOk={false}>
             <CustomerFields c={c} areas={areaList} />
             <Field label="অবস্থা">
               <Select name="status" options={CUSTOMER_STATUS} defaultValue={c.status} />
@@ -101,7 +101,7 @@ export default async function CustomerProfile({ params }: { params: Promise<{ id
 
         <div className="space-y-5">
           <Card title="জার খাতা (জার ও জামানত)">
-            <ActionForm action={addLedgerAction.bind(null, id)} submit="যুক্ত করুন" className="mb-4 space-y-3">
+            <ActionForm action={addLedgerAction.bind(null, id)} schemaKey="ledger" submit="যুক্ত করুন" className="mb-4 space-y-3">
               <div className="grid gap-3 sm:grid-cols-4">
                 <Select name="reason" options={LEDGER_REASONS} defaultValue="return" />
                 <input name="qty" type="number" min={0} placeholder="জার" className="input" />
@@ -127,7 +127,7 @@ export default async function CustomerProfile({ params }: { params: Promise<{ id
           </Card>
 
           <Card title="পেমেন্ট">
-            <ActionForm action={addPaymentAction.bind(null, id)} submit="পেমেন্ট যুক্ত করুন" className="mb-4 space-y-3">
+            <ActionForm action={addPaymentAction.bind(null, id)} schemaKey="adminPayment" submit="পেমেন্ট যুক্ত করুন" className="mb-4 space-y-3">
               <div className="grid gap-3 sm:grid-cols-3">
                 <input name="amount" type="number" min={1} placeholder="টাকা" className="input" required />
                 <Select name="method" options={PAYMENT_METHODS} defaultValue="cash" />

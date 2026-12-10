@@ -11,23 +11,52 @@ import {
 import {
   adminPassword, clearStaffSession, deliveryPassword, rateLimit, requireAdmin, safeEqual, setStaffSession,
 } from "@/lib/auth";
-import {
-  addDays, bn, CUSTOMER_TYPES, INSTITUTION_TYPES, normalizePhone, OBJECTION_STATUS, ORDER_STATUS, taka, todayDhaka,
-} from "@/lib/constants";
-import { bool, int, isDate, num, optInt, str, type FormState } from "@/lib/form";
+import { deleteCloudinaryReportIfUnreferenced } from "@/lib/cloudinary";
+import { addDays, bn, INSTITUTION_TYPES, taka, todayDhaka } from "@/lib/constants";
+import type { FormState } from "@/lib/form";
 import { dispatchWhatsappForOrder, sendTestWhatsappNotification } from "@/lib/order-notifications";
 import { allBalances, generateSubscriptionOrders, placeOrder } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
 import { sendSms } from "@/lib/sms";
-import { deleteCloudinaryReportIfUnreferenced } from "@/lib/cloudinary";
-import { deleteLocalReportIfUnreferenced, isSafeReportUrl } from "@/lib/uploads";
-import { normalizeWhatsappNumber } from "@/lib/whatsapp";
+import { deleteLocalReportIfUnreferenced } from "@/lib/uploads";
+import {
+  adminCreateCustomerSchema,
+  adminPaymentSchema,
+  adminUpdateCustomerSchema,
+  areaSchema,
+  customSmsSchema,
+  expenseSchema,
+  extractCustomerPhone,
+  generateOrdersSchema,
+  isCalendarDate,
+  labTestSchema,
+  ledgerSchema,
+  maintenanceSchema,
+  objectionUpdateSchema,
+  orderStatusSchema,
+  parseWithSchema,
+  productionSchema,
+  quickPaymentSchema,
+  settingsSchema,
+  staffLoginSchema,
+  staffOrderSchema,
+  staffSubscriptionSchema,
+  stockSchema,
+  testWhatsappSchema,
+  washSchema,
+} from "@/lib/validation";
+
+const isValidId = (id: number) => Number.isInteger(id) && id > 0;
 
 // ---------- auth ----------
 export async function staffLoginAction(_p: FormState, fd: FormData): Promise<FormState> {
-  if (!rateLimit("staff-login", 10, 10 * 60 * 1000)) return { error: "অনেকবার চেষ্টা হয়েছে। ১০ মিনিট পরে আবার চেষ্টা করুন।" };
-  const pw = str(fd, "password", 100);
-  const name = str(fd, "name", 60);
+  if (!rateLimit("staff-login", 10, 10 * 60 * 1000)) {
+    return { error: "অনেকবার চেষ্টা হয়েছে। ১০ মিনিট পরে আবার চেষ্টা করুন।" };
+  }
+  const parsed = parseWithSchema(staffLoginSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const { password: pw, name } = parsed.data;
+
   if (safeEqual(pw, adminPassword())) {
     await setStaffSession("admin", name || "Admin");
     redirect("/admin");
@@ -36,7 +65,7 @@ export async function staffLoginAction(_p: FormState, fd: FormData): Promise<For
     await setStaffSession("delivery", name || "ডেলিভারি স্টাফ");
     redirect("/admin/delivery");
   }
-  return { error: "পাসওয়ার্ড ভুল।" };
+  return { error: "পাসওয়ার্ড ভুল।", fieldErrors: { password: "পাসওয়ার্ড সঠিক নয়।" } };
 }
 
 export async function logoutStaffAction() {
@@ -47,9 +76,11 @@ export async function logoutStaffAction() {
 // ---------- orders ----------
 export async function setOrderStatus(id: number, status: string) {
   await requireAdmin();
-  if (!ORDER_STATUS.some((s) => s.value === status) || status === "delivered") return;
-  await db.update(orders).set({ status }).where(eq(orders.id, id));
-  if (status !== "new") {
+  if (!isValidId(id)) return;
+  const parsed = orderStatusSchema.safeParse(status);
+  if (!parsed.success || parsed.data === "delivered") return;
+  await db.update(orders).set({ status: parsed.data }).where(eq(orders.id, id));
+  if (parsed.data !== "new") {
     await db
       .update(orderNotifications)
       .set({ status: "read", readAt: new Date() })
@@ -60,69 +91,78 @@ export async function setOrderStatus(id: number, status: string) {
 
 export async function staffOrderAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const phone = normalizePhone((str(fd, "customer").match(/0?1[3-9][\d০-৯]{8}/) ?? [str(fd, "customer")])[0]);
-  let customerId = int(fd, "customerId", 0);
+  const parsed = parseWithSchema(staffOrderSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  const phone = extractCustomerPhone(d.customer);
+  let customerId = d.customerId ?? 0;
   if (phone) {
     const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
     if (c) customerId = c.id;
   }
-  if (!customerId) return { error: "গ্রাহক পাওয়া যায়নি — সঠিক মোবাইল নম্বর দিন বা তালিকা থেকে বেছে নিন।" };
-  const src = str(fd, "source");
+  if (!isValidId(customerId)) {
+    return {
+      error: "গ্রাহক পাওয়া যায়নি — সঠিক মোবাইল নম্বর দিন বা তালিকা থেকে বেছে নিন।",
+      fieldErrors: { customer: "গ্রাহক পাওয়া যায়নি।" },
+    };
+  }
+
   const r = await placeOrder({
     customerId,
-    date: str(fd, "date"),
-    slot: str(fd, "slot"),
-    jars: int(fd, "jars", 0),
-    empties: int(fd, "empties", 0),
-    notes: str(fd, "notes", 300),
-    source: src === "phone" ? "phone" : "staff",
+    date: d.date,
+    slot: d.slot,
+    jars: d.jars,
+    empties: d.empties,
+    notes: d.notes,
+    source: d.source,
     staff: true,
-    force: bool(fd, "force"),
+    force: d.force,
   });
   if (!r.ok) return { error: r.error };
   revalidatePath("/admin", "layout");
-  redirect(`/admin/orders?date=${str(fd, "date")}`);
+  redirect(`/admin/orders?date=${d.date}`);
 }
 
 // ---------- customers ----------
-function customerFields(fd: FormData) {
-  const type = str(fd, "type") || "family";
-  const isInst = INSTITUTION_TYPES.includes(type);
-  return {
-    name: str(fd, "name", 100),
-    type: CUSTOMER_TYPES.some((t) => t.value === type) ? type : "family",
-    institutionName: isInst ? str(fd, "institutionName", 150) : "",
-    contactPerson: isInst ? str(fd, "contactPerson", 100) : "",
-    areaId: optInt(fd, "areaId"),
-    address: str(fd, "address", 300),
-    landmark: str(fd, "landmark", 200),
-    floor: Math.max(0, Math.min(int(fd, "floor", 1), 60)),
-    hasLift: bool(fd, "hasLift"),
-    weeklyJars: Math.max(0, Math.min(int(fd, "weeklyJars", 0), 500)),
-    pricePerJar: optInt(fd, "pricePerJar"),
-    paymentMethod: str(fd, "paymentMethod") || "cash",
-    notes: str(fd, "notes", 1000),
-  };
-}
-
 export async function createCustomerAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const phone = normalizePhone(str(fd, "phone", 30));
-  const f = customerFields(fd);
-  if (f.name.length < 2) return { error: "নাম লিখুন।" };
-  if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন।" };
-  const [dup] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
-  if (dup) return { error: "এই নম্বরে গ্রাহক আগেই আছে।" };
-  const status = str(fd, "status") === "lead" ? "lead" : "active";
+  const parsed = parseWithSchema(adminCreateCustomerSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  if (d.areaId) {
+    const [area] = await db.select({ id: areas.id }).from(areas).where(eq(areas.id, d.areaId));
+    if (!area) return { error: "নির্বাচিত এলাকা সঠিক নয়।", fieldErrors: { areaId: "এলাকা সঠিক নয়।" } };
+  }
+
+  const [dup] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, d.phone));
+  if (dup) {
+    return { error: "এই নম্বরে গ্রাহক আগেই আছে।", fieldErrors: { phone: "এই নম্বরে গ্রাহক আগেই আছে।" } };
+  }
+
+  const isInst = INSTITUTION_TYPES.includes(d.type);
   const [c] = await db
     .insert(customers)
     .values({
-      ...f,
-      phone,
-      status,
+      name: d.name,
+      phone: d.phone,
+      type: d.type,
+      institutionName: isInst ? d.institutionName : "",
+      contactPerson: isInst ? d.contactPerson : "",
+      areaId: d.areaId,
+      address: d.address,
+      landmark: d.landmark,
+      floor: d.floor,
+      hasLift: d.hasLift,
+      weeklyJars: d.weeklyJars,
+      pricePerJar: d.pricePerJar,
+      paymentMethod: d.paymentMethod,
+      notes: d.notes,
+      status: d.status === "lead" ? "lead" : "active",
       source: "staff",
-      surveyPrice: str(fd, "surveyPrice") || null,
-      consentAt: bool(fd, "consent") ? new Date() : null,
+      surveyPrice: d.surveyPrice || null,
+      consentAt: d.consent ? new Date() : null,
     })
     .returning({ id: customers.id });
   revalidatePath("/admin", "layout");
@@ -131,12 +171,35 @@ export async function createCustomerAction(_p: FormState, fd: FormData): Promise
 
 export async function updateCustomerAction(id: number, _p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const f = customerFields(fd);
-  if (f.name.length < 2) return { error: "নাম লিখুন।" };
-  const status = str(fd, "status");
+  if (!isValidId(id)) return { error: "অবৈধ গ্রাহক আইডি।" };
+  const parsed = parseWithSchema(adminUpdateCustomerSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  if (d.areaId) {
+    const [area] = await db.select({ id: areas.id }).from(areas).where(eq(areas.id, d.areaId));
+    if (!area) return { error: "নির্বাচিত এলাকা সঠিক নয়।", fieldErrors: { areaId: "এলাকা সঠিক নয়।" } };
+  }
+
+  const isInst = INSTITUTION_TYPES.includes(d.type);
   await db
     .update(customers)
-    .set({ ...f, status: ["lead", "active", "inactive"].includes(status) ? status : "active" })
+    .set({
+      name: d.name,
+      type: d.type,
+      institutionName: isInst ? d.institutionName : "",
+      contactPerson: isInst ? d.contactPerson : "",
+      areaId: d.areaId,
+      address: d.address,
+      landmark: d.landmark,
+      floor: d.floor,
+      hasLift: d.hasLift,
+      weeklyJars: d.weeklyJars,
+      pricePerJar: d.pricePerJar,
+      paymentMethod: d.paymentMethod,
+      notes: d.notes,
+      status: d.status,
+    })
     .where(eq(customers.id, id));
   revalidatePath("/admin", "layout");
   return { ok: true, message: "সংরক্ষিত হয়েছে।" };
@@ -144,19 +207,19 @@ export async function updateCustomerAction(id: number, _p: FormState, fd: FormDa
 
 export async function addLedgerAction(customerId: number, _p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const reason = str(fd, "reason");
-  const qty = int(fd, "qty", 0);
-  const deposit = int(fd, "deposit", 0);
-  if (qty < 0 || qty > 100) return { error: "সংখ্যা সঠিক নয়।" };
-  if (qty === 0 && deposit === 0) return { error: "জার সংখ্যা বা জামানত দিন।" };
-  const sign = reason === "issue" ? 1 : reason === "adjust" ? (str(fd, "dir") === "minus" ? -1 : 1) : -1;
+  if (!isValidId(customerId)) return { error: "অবৈধ গ্রাহক আইডি।" };
+  const parsed = parseWithSchema(ledgerSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  const sign = d.reason === "issue" ? 1 : d.reason === "adjust" ? (d.dir === "minus" ? -1 : 1) : -1;
   await db.insert(jarLedger).values({
     customerId,
-    change: sign * qty,
-    reason,
-    depositAmount: deposit,
+    change: sign * d.qty,
+    reason: d.reason,
+    depositAmount: d.deposit,
     date: todayDhaka(),
-    note: str(fd, "note", 200),
+    note: d.note,
   });
   revalidatePath(`/admin/customers/${customerId}`);
   return { ok: true, message: "জার খাতায় যুক্ত হয়েছে।" };
@@ -164,16 +227,19 @@ export async function addLedgerAction(customerId: number, _p: FormState, fd: For
 
 export async function addPaymentAction(customerId: number, _p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const amount = int(fd, "amount", 0);
-  if (amount < 1) return { error: "টাকার পরিমাণ দিন।" };
+  if (!isValidId(customerId)) return { error: "অবৈধ গ্রাহক আইডি।" };
+  const parsed = parseWithSchema(adminPaymentSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
   await db.insert(payments).values({
     customerId,
-    amount,
-    method: str(fd, "method") || "cash",
-    trxId: str(fd, "trxId", 40),
+    amount: d.amount,
+    method: d.method,
+    trxId: d.trxId,
     date: todayDhaka(),
     status: "verified",
-    note: str(fd, "note", 200),
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "পেমেন্ট যুক্ত হয়েছে।" };
@@ -181,32 +247,38 @@ export async function addPaymentAction(customerId: number, _p: FormState, fd: Fo
 
 export async function quickPaymentAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const raw = str(fd, "customer");
-  const phone = normalizePhone((raw.match(/0?1[3-9][\d০-৯]{8}/) ?? [raw])[0]);
-  let customerId = int(fd, "customerId", 0);
+  const parsed = parseWithSchema(quickPaymentSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  const phone = extractCustomerPhone(d.customer);
+  let customerId = d.customerId ?? 0;
   if (phone) {
     const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
     if (c) customerId = c.id;
   }
-  if (!customerId) return { error: "গ্রাহক পাওয়া যায়নি — সঠিক মোবাইল নম্বর দিন বা তালিকা থেকে বেছে নিন।" };
-  const amount = int(fd, "amount", 0);
-  if (amount < 1) return { error: "টাকার পরিমাণ দিন।" };
-  const dateStr = str(fd, "date");
+  if (!isValidId(customerId)) {
+    return {
+      error: "গ্রাহক পাওয়া যায়নি — সঠিক মোবাইল নম্বর দিন বা তালিকা থেকে বেছে নিন।",
+      fieldErrors: { customer: "গ্রাহক পাওয়া যায়নি।" },
+    };
+  }
   await db.insert(payments).values({
     customerId,
-    amount,
-    method: str(fd, "method") || "cash",
-    trxId: str(fd, "trxId", 40),
-    date: isDate(dateStr) ? dateStr : todayDhaka(),
+    amount: d.amount,
+    method: d.method,
+    trxId: d.trxId,
+    date: d.date || todayDhaka(),
     status: "verified",
-    note: str(fd, "note", 200),
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
-  return { ok: true, message: `${taka(amount)} পেমেন্ট যুক্ত হয়েছে।` };
+  return { ok: true, message: `${taka(d.amount)} পেমেন্ট যুক্ত হয়েছে।` };
 }
 
 export async function verifyPayment(id: number, ok: boolean) {
   await requireAdmin();
+  if (!isValidId(id)) return;
   if (ok) await db.update(payments).set({ status: "verified", note: "যাচাই সম্পন্ন" }).where(eq(payments.id, id));
   else await db.delete(payments).where(and(eq(payments.id, id), eq(payments.status, "pending")));
   revalidatePath("/admin", "layout");
@@ -215,6 +287,7 @@ export async function verifyPayment(id: number, ok: boolean) {
 /** Honour a deletion request: anonymise the customer but keep financial rows for bookkeeping. */
 export async function anonymizeCustomer(id: number) {
   await requireAdmin();
+  if (!isValidId(id)) return;
   await db.transaction(async (tx) => {
     const [c] = await tx.select({ phone: customers.phone }).from(customers).where(eq(customers.id, id));
     if (!c) return;
@@ -244,7 +317,7 @@ export async function anonymizeCustomer(id: number) {
 /** Permanently delete a customer and all associated data from the database. */
 export async function deleteCustomerAction(id: number, redirectTo?: string): Promise<FormState> {
   await requireAdmin();
-  if (!Number.isInteger(id) || id <= 0) return { error: "অবৈধ গ্রাহক আইডি।" };
+  if (!isValidId(id)) return { error: "অবৈধ গ্রাহক আইডি।" };
 
   const deleted = await db.transaction(async (tx) => {
     const [c] = await tx
@@ -292,36 +365,48 @@ export async function deleteCustomerAction(id: number, redirectTo?: string): Pro
 // ---------- subscriptions ----------
 export async function createSubscriptionStaff(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const phone = normalizePhone(str(fd, "customer"));
-  if (!phone) return { error: "গ্রাহকের সঠিক মোবাইল নম্বর দিন।" };
-  const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, phone));
-  if (!c) return { error: "গ্রাহক পাওয়া যায়নি।" };
-  const start = str(fd, "startDate");
-  const jars = int(fd, "jars", 0);
-  if (!isDate(start)) return { error: "শুরুর তারিখ দিন।" };
-  if (jars < 1 || jars > 50) return { error: "জারের সংখ্যা ১–৫০।" };
-  await db.insert(subscriptions).values({ customerId: c.id, jars, frequency: str(fd, "frequency") || "weekly", slot: str(fd, "slot") || "morning", nextDate: start });
+  const parsed = parseWithSchema(staffSubscriptionSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
+  const [c] = await db.select({ id: customers.id }).from(customers).where(eq(customers.phone, d.customer));
+  if (!c) return { error: "গ্রাহক পাওয়া যায়নি।", fieldErrors: { customer: "গ্রাহক পাওয়া যায়নি।" } };
+
+  await db.insert(subscriptions).values({
+    customerId: c.id,
+    jars: d.jars,
+    frequency: d.frequency,
+    slot: d.slot,
+    nextDate: d.startDate,
+  });
   revalidatePath("/admin/subscriptions");
   return { ok: true, message: "নিয়মিত অর্ডার যুক্ত হয়েছে।" };
 }
 
 export async function toggleSubscription(id: number, active: boolean) {
   await requireAdmin();
+  if (!isValidId(id)) return;
   await db.update(subscriptions).set({ active }).where(eq(subscriptions.id, id));
   revalidatePath("/admin/subscriptions");
 }
 
 export async function pauseSubscriptionStaff(id: number, fd: FormData) {
   await requireAdmin();
-  const until = str(fd, "until");
-  await db.update(subscriptions).set({ pausedUntil: isDate(until) ? until : null }).where(eq(subscriptions.id, id));
+  if (!isValidId(id)) return;
+  const raw = fd.get("until");
+  const until = typeof raw === "string" ? raw.trim() : "";
+  await db
+    .update(subscriptions)
+    .set({ pausedUntil: isCalendarDate(until) ? until : null })
+    .where(eq(subscriptions.id, id));
   revalidatePath("/admin/subscriptions");
 }
 
 export async function generateOrdersAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const days = Math.max(0, Math.min(int(fd, "days", 1), 14));
-  const n = await generateSubscriptionOrders(addDays(todayDhaka(), days));
+  const parsed = parseWithSchema(generateOrdersSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const n = await generateSubscriptionOrders(addDays(todayDhaka(), parsed.data.days));
   revalidatePath("/admin", "layout");
   return { ok: true, message: `${bn(n)}টি অর্ডার তৈরি হয়েছে।` };
 }
@@ -329,6 +414,7 @@ export async function generateOrdersAction(_p: FormState, fd: FormData): Promise
 // ---------- billing / SMS ----------
 export async function sendReminderAction(customerId: number) {
   await requireAdmin();
+  if (!isValidId(customerId)) return;
   const [c] = await db.select().from(customers).where(eq(customers.id, customerId));
   const s = await getSettings();
   const bal = (await allBalances()).get(customerId);
@@ -345,6 +431,7 @@ export async function sendReminderAction(customerId: number) {
 
 export async function sendAllRemindersAction(minDue: number) {
   await requireAdmin();
+  if (!Number.isFinite(minDue) || minDue < 0) return;
   const s = await getSettings();
   const bal = await allBalances();
   const ids = [...bal.entries()].filter(([, b]) => b.billed - b.paid >= minDue).map(([id]) => id);
@@ -360,29 +447,26 @@ export async function sendAllRemindersAction(minDue: number) {
 
 export async function sendCustomSmsAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const phone = normalizePhone(str(fd, "phone", 30));
-  const msg = str(fd, "message", 300);
-  if (!phone || !msg) return { error: "নম্বর ও বার্তা দিন।" };
-  const ok = await sendSms(phone, msg, "manual");
+  const parsed = parseWithSchema(customSmsSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const ok = await sendSms(parsed.data.phone, parsed.data.message, "manual");
   revalidatePath("/admin", "layout");
   return ok ? { ok: true, message: "বার্তা পাঠানো/লগ করা হয়েছে।" } : { error: "পাঠানো যায়নি।" };
 }
 
 // ---------- operations: production / wash / stock ----------
-function dateOr(fd: FormData, key = "date") {
-  const d = str(fd, key);
-  return isDate(d) ? d : todayDhaka();
-}
-
 export async function addProductionAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
+  const parsed = parseWithSchema(productionSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
   await db.insert(productionLog).values({
-    date: dateOr(fd),
-    machineHours: num(fd, "machineHours"),
-    litresProduced: int(fd, "litres"),
-    jarsFilled: int(fd, "jarsFilled"),
-    jarsRejected: int(fd, "jarsRejected"),
-    note: str(fd, "note", 200),
+    date: d.date || todayDhaka(),
+    machineHours: d.machineHours,
+    litresProduced: d.litres,
+    jarsFilled: d.jarsFilled,
+    jarsRejected: d.jarsRejected,
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "উৎপাদন লগ যুক্ত হয়েছে।" };
@@ -390,15 +474,16 @@ export async function addProductionAction(_p: FormState, fd: FormData): Promise<
 
 export async function addWashAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const washed = int(fd, "jarsWashed");
-  if (washed < 1) return { error: "ধোয়া জারের সংখ্যা দিন।" };
+  const parsed = parseWithSchema(washSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
   await db.insert(washLog).values({
-    date: dateOr(fd),
-    batch: str(fd, "batch", 50),
-    jarsWashed: washed,
-    jarsRejected: int(fd, "jarsRejected"),
-    staffName: str(fd, "staffName", 60),
-    note: str(fd, "note", 200),
+    date: d.date || todayDhaka(),
+    batch: d.batch,
+    jarsWashed: d.jarsWashed,
+    jarsRejected: d.jarsRejected,
+    staffName: d.staffName,
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "ধোয়া/বাতিল জারের লগ যুক্ত হয়েছে।" };
@@ -406,12 +491,15 @@ export async function addWashAction(_p: FormState, fd: FormData): Promise<FormSt
 
 export async function addStockAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
+  const parsed = parseWithSchema(stockSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
   await db.insert(stockEntries).values({
-    date: dateOr(fd),
-    filledJars: int(fd, "filledJars"),
-    tankLitres: int(fd, "tankLitres"),
-    supplier: str(fd, "supplier", 100),
-    note: str(fd, "note", 200),
+    date: d.date || todayDhaka(),
+    filledJars: d.filledJars,
+    tankLitres: d.tankLitres,
+    supplier: d.supplier,
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "স্টক হালনাগাদ হয়েছে।" };
@@ -420,16 +508,17 @@ export async function addStockAction(_p: FormState, fd: FormData): Promise<FormS
 // ---------- quality ----------
 export async function addLabAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const url = str(fd, "fileUrl", 500);
-  if (url && !isSafeReportUrl(url)) return { error: "রিপোর্ট লিংক http:// বা https:// দিয়ে শুরু হতে হবে অথবা আপলোডেড ফাইলের পাথ হতে হবে।" };
+  const parsed = parseWithSchema(labTestSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
   await db.insert(labTests).values({
-    date: dateOr(fd),
-    sampleStage: str(fd, "sampleStage") || "raw",
-    labName: str(fd, "labName", 150),
-    parameters: str(fd, "parameters", 500),
-    result: str(fd, "result") || "pending",
-    fileUrl: url,
-    publicVisible: bool(fd, "publicVisible"),
+    date: d.date || todayDhaka(),
+    sampleStage: d.sampleStage,
+    labName: d.labName,
+    parameters: d.parameters,
+    result: d.result,
+    fileUrl: d.fileUrl,
+    publicVisible: d.publicVisible,
   });
   revalidatePath("/admin", "layout");
   revalidatePath("/quality");
@@ -439,7 +528,8 @@ export async function addLabAction(_p: FormState, fd: FormData): Promise<FormSta
 
 export async function toggleLabPublic(id: number, value: boolean) {
   await requireAdmin();
-  await db.update(labTests).set({ publicVisible: value }).where(eq(labTests.id, id));
+  if (!isValidId(id)) return;
+  await db.update(labTests).set({ publicVisible: Boolean(value) }).where(eq(labTests.id, id));
   revalidatePath("/admin", "layout");
   revalidatePath("/quality");
   revalidatePath("/");
@@ -447,16 +537,15 @@ export async function toggleLabPublic(id: number, value: boolean) {
 
 export async function addMaintenanceAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const item = str(fd, "item", 100);
-  if (!item) return { error: "আইটেমের নাম দিন।" };
-  const last = str(fd, "lastChangedOn");
-  const next = str(fd, "nextDueOn");
+  const parsed = parseWithSchema(maintenanceSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
   await db.insert(maintenance).values({
-    item,
-    lastChangedOn: isDate(last) ? last : null,
-    nextDueOn: isDate(next) ? next : null,
-    criteria: str(fd, "criteria", 300),
-    note: str(fd, "note", 200),
+    item: d.item,
+    lastChangedOn: d.lastChangedOn || null,
+    nextDueOn: d.nextDueOn || null,
+    criteria: d.criteria,
+    note: d.note,
   });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "রক্ষণাবেক্ষণ আইটেম যুক্ত হয়েছে।" };
@@ -464,12 +553,14 @@ export async function addMaintenanceAction(_p: FormState, fd: FormData): Promise
 
 export async function markMaintenanceDoneAction(id: number, fd: FormData) {
   await requireAdmin();
-  const next = str(fd, "nextDueOn");
+  if (!isValidId(id)) return;
+  const raw = fd.get("nextDueOn");
+  const next = typeof raw === "string" ? raw.trim() : "";
   await db
     .update(maintenance)
     .set({
       lastChangedOn: todayDhaka(),
-      nextDueOn: isDate(next) ? next : null,
+      nextDueOn: isCalendarDate(next) ? next : null,
     })
     .where(eq(maintenance.id, id));
   revalidatePath("/admin", "layout");
@@ -478,9 +569,15 @@ export async function markMaintenanceDoneAction(id: number, fd: FormData) {
 // ---------- expenses ----------
 export async function addExpenseAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const amount = int(fd, "amount", 0);
-  if (amount < 1) return { error: "টাকার পরিমাণ দিন।" };
-  await db.insert(expenses).values({ date: dateOr(fd), category: str(fd, "category") || "other", amount, note: str(fd, "note", 200) });
+  const parsed = parseWithSchema(expenseSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+  await db.insert(expenses).values({
+    date: d.date || todayDhaka(),
+    category: d.category,
+    amount: d.amount,
+    note: d.note,
+  });
   revalidatePath("/admin", "layout");
   return { ok: true, message: "খরচ যুক্ত হয়েছে।" };
 }
@@ -490,6 +587,7 @@ const DELETABLE = { expenses, productionLog, washLog, stockEntries, labTests, ma
 
 export async function deleteRow(table: keyof typeof DELETABLE, id: number) {
   await requireAdmin();
+  if (!(table in DELETABLE) || !isValidId(id)) return;
   if (table === "labTests") {
     const [removed] = await db.delete(labTests).where(eq(labTests.id, id)).returning({ fileUrl: labTests.fileUrl });
     if (removed?.fileUrl) {
@@ -513,37 +611,32 @@ export async function deleteRow(table: keyof typeof DELETABLE, id: number) {
 export async function saveSettingsAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   await getSettings();
-  const lph = int(fd, "measuredLph", 120);
-  const hours = int(fd, "hoursPerDay", 12);
-  if (lph < 1 || hours < 1 || hours > 24) return { error: "মেশিনের আউটপুট ও ঘণ্টা সঠিকভাবে দিন।" };
-  const adminPhone = str(fd, "adminPhone", 30);
-  const rawWhatsapp = str(fd, "adminWhatsapp", 30);
-  const normWhatsapp = rawWhatsapp ? normalizeWhatsappNumber(rawWhatsapp) : "";
-  if (rawWhatsapp && !normWhatsapp) {
-    return { error: "সঠিক হোয়াটসঅ্যাপ নম্বর দিন (যেমন 01XXXXXXXXX বা +8801XXXXXXXXX)।" };
-  }
+  const parsed = parseWithSchema(settingsSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+
   await db
     .update(settings)
     .set({
-      businessName: str(fd, "businessName", 80) || "নাচোল ২০ লিটার জার পানি",
-      measuredLph: lph,
-      hoursPerDay: hours,
-      tankLitres: Math.max(0, int(fd, "tankLitres", 0)),
-      safetyMargin: Math.max(0, int(fd, "safetyMargin", 0)),
-      capOverride: optInt(fd, "capOverride"),
-      defaultPrice: Math.max(1, int(fd, "defaultPrice", 35)),
-      depositPerJar: Math.max(0, int(fd, "depositPerJar", 0)),
-      stairChargePerJar: Math.max(0, int(fd, "stairChargePerJar", 0)),
-      stairFromFloor: Math.max(1, int(fd, "stairFromFloor", 3)),
-      maxJarsOut: Math.max(1, int(fd, "maxJarsOut", 10)),
-      sameDayCutoffHour: Math.max(0, Math.min(int(fd, "sameDayCutoffHour", 14), 23)),
-      ordersOpen: !bool(fd, "surveyMode"),
-      adminPhone: normalizePhone(adminPhone) ?? "",
-      adminWhatsapp: normWhatsapp ?? "",
-      whatsappEnabled: bool(fd, "whatsappEnabled"),
-      bkashNumber: str(fd, "bkashNumber", 30),
-      nagadNumber: str(fd, "nagadNumber", 30),
-      retentionNote: str(fd, "retentionNote", 300),
+      businessName: d.businessName || "নাচোল ২০ লিটার জার পানি",
+      measuredLph: d.measuredLph,
+      hoursPerDay: d.hoursPerDay,
+      tankLitres: d.tankLitres,
+      safetyMargin: d.safetyMargin,
+      capOverride: d.capOverride,
+      defaultPrice: d.defaultPrice,
+      depositPerJar: d.depositPerJar,
+      stairChargePerJar: d.stairChargePerJar,
+      stairFromFloor: d.stairFromFloor,
+      maxJarsOut: d.maxJarsOut,
+      sameDayCutoffHour: d.sameDayCutoffHour,
+      ordersOpen: !d.surveyMode,
+      adminPhone: d.adminPhone,
+      adminWhatsapp: d.adminWhatsapp,
+      whatsappEnabled: d.whatsappEnabled,
+      bkashNumber: d.bkashNumber,
+      nagadNumber: d.nagadNumber,
+      retentionNote: d.retentionNote,
     })
     .where(eq(settings.id, 1));
   revalidatePath("/", "layout");
@@ -555,23 +648,27 @@ export async function saveSettingsAction(_p: FormState, fd: FormData): Promise<F
 
 export async function addAreaAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const name = str(fd, "name", 100);
-  if (!name) return { error: "এলাকার নাম দিন।" };
-  await db.insert(areas).values({ name, deliveryOrder: int(fd, "deliveryOrder", 99), routeDay: str(fd, "routeDay", 50) });
+  const parsed = parseWithSchema(areaSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const d = parsed.data;
+  await db.insert(areas).values({ name: d.name, deliveryOrder: d.deliveryOrder, routeDay: d.routeDay });
   revalidatePath("/admin/settings");
   return { ok: true, message: "এলাকা যুক্ত হয়েছে।" };
 }
 
 export async function updateAreaAction(id: number, fd: FormData) {
   await requireAdmin();
-  const name = str(fd, "name", 100);
-  if (!name) return;
-  await db.update(areas).set({ name, deliveryOrder: int(fd, "deliveryOrder", 99), routeDay: str(fd, "routeDay", 50) }).where(eq(areas.id, id));
+  if (!isValidId(id)) return;
+  const parsed = parseWithSchema(areaSchema, fd);
+  if (!parsed.ok) return;
+  const d = parsed.data;
+  await db.update(areas).set({ name: d.name, deliveryOrder: d.deliveryOrder, routeDay: d.routeDay }).where(eq(areas.id, id));
   revalidatePath("/admin/settings");
 }
 
 export async function deleteAreaAction(id: number) {
   await requireAdmin();
+  if (!isValidId(id)) return;
   await db.delete(areas).where(eq(areas.id, id));
   revalidatePath("/admin/settings");
 }
@@ -589,13 +686,11 @@ function revalidateObjectionPaths(customerId?: number | null) {
 /** Update an objection letter's status and admin response note. */
 export async function updateObjectionAction(id: number, _p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  if (!Number.isInteger(id) || id <= 0) return { error: "অবৈধ অভিযোগ আইডি।" };
+  if (!isValidId(id)) return { error: "অবৈধ অভিযোগ আইডি।" };
 
-  const status = str(fd, "status", 30);
-  if (!OBJECTION_STATUS.some((s) => s.value === status)) {
-    return { error: "সঠিক অবস্থা নির্বাচন করুন।" };
-  }
-  const adminNote = str(fd, "adminNote", 1000);
+  const parsed = parseWithSchema(objectionUpdateSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const { status, adminNote } = parsed.data;
 
   const [existing] = await db
     .select({ id: objections.id, customerId: objections.customerId, resolvedAt: objections.resolvedAt })
@@ -613,7 +708,7 @@ export async function updateObjectionAction(id: number, _p: FormState, fd: FormD
 /** Delete an objection letter from the database. */
 export async function deleteObjectionAction(id: number): Promise<FormState> {
   await requireAdmin();
-  if (!Number.isInteger(id) || id <= 0) return { error: "অবৈধ অভিযোগ আইডি।" };
+  if (!isValidId(id)) return { error: "অবৈধ অভিযোগ আইডি।" };
 
   const [removed] = await db
     .delete(objections)
@@ -637,7 +732,7 @@ function revalidateNotificationPaths() {
 /** Mark one dashboard order notification as read. */
 export async function markNotificationReadAction(notifId: number) {
   await requireAdmin();
-  if (!Number.isInteger(notifId) || notifId <= 0) return;
+  if (!isValidId(notifId)) return;
   await db
     .update(orderNotifications)
     .set({ status: "read", readAt: new Date() })
@@ -658,13 +753,13 @@ export async function markAllNotificationsReadAction() {
 /** Confirm a newly arrived order from the notification feed and mark its alert as read. */
 export async function confirmOrderFromNotificationAction(orderId: number, notifId?: number) {
   await requireAdmin();
-  if (!Number.isInteger(orderId) || orderId <= 0) return;
+  if (!isValidId(orderId)) return;
   await db.update(orders).set({ status: "confirmed" }).where(and(eq(orders.id, orderId), eq(orders.status, "new")));
   await db
     .update(orderNotifications)
     .set({ status: "read", readAt: new Date() })
     .where(
-      notifId && notifId > 0
+      notifId && isValidId(notifId)
         ? and(eq(orderNotifications.id, notifId), eq(orderNotifications.channel, "dashboard"))
         : and(eq(orderNotifications.orderId, orderId), eq(orderNotifications.channel, "dashboard")),
     );
@@ -674,7 +769,7 @@ export async function confirmOrderFromNotificationAction(orderId: number, notifI
 /** Re-send an order notification to the configured admin WhatsApp number. */
 export async function retryWhatsappAction(orderId: number) {
   await requireAdmin();
-  if (!Number.isInteger(orderId) || orderId <= 0) return;
+  if (!isValidId(orderId)) return;
   await dispatchWhatsappForOrder(orderId);
   revalidateNotificationPaths();
 }
@@ -682,8 +777,9 @@ export async function retryWhatsappAction(orderId: number) {
 /** Send a test WhatsApp message to verify provider configuration from Settings or Notifications. */
 export async function testWhatsappAction(_p: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  const custom = str(fd, "testPhone", 30);
-  const res = await sendTestWhatsappNotification(custom || undefined);
+  const parsed = parseWithSchema(testWhatsappSchema, fd);
+  if (!parsed.ok) return { error: parsed.error, fieldErrors: parsed.fieldErrors };
+  const res = await sendTestWhatsappNotification(parsed.data.testPhone || undefined);
   if (res.status === "sent") {
     return { ok: true, message: `✔ টেস্ট মেসেজ +${res.recipient} নম্বরে পাঠানো হয়েছে (${res.provider})।` };
   }

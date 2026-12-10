@@ -26,7 +26,7 @@ export default async function NewOrderPage({ searchParams }: { searchParams: Pro
         <CapacityBar booked={cap.booked} cap={cap.cap} label={`নির্বাচিত দিনের (${fmtDate(date)}) ক্যাপাসিটি`} />
       </Card>
       <Card>
-        <ActionForm action={staffOrderAction} submit="অর্ডার সংরক্ষণ করুন" resetOnOk={false}>
+        <ActionForm action={staffOrderAction} schemaKey="staffOrder" submit="অর্ডার সংরক্ষণ করুন" resetOnOk={false}>
           <Field label="গ্রাহক (নাম বা মোবাইল লিখে বেছে নিন)">
             <input name="customer" list="customers" className="input" required defaultValue={pre[0] ? `${pre[0].name} — ${pre[0].phone}` : ""} autoComplete="off" />
             <datalist id="customers">
