@@ -24,7 +24,7 @@ export function MobilePublicNav({
   const pathname = usePathname();
   const items: PublicItem[] = [
     { href: "/", label: "হোম", icon: "🏠" },
-    { href: "/quality", label: "মান ও ধাপ", icon: "🧪", matchPrefix: true },
+    { href: "/quality", label: "মান/রিপোর্ট", icon: "🧪", matchPrefix: true },
     { href: orderHref, label: orderLabel, icon: "💧", matchPrefix: true },
     { href: "/objection", label: "অভিযোগ", icon: "✉️", matchPrefix: true },
     { href: "/policy", label: "নীতিমালা", icon: "📜", matchPrefix: true },

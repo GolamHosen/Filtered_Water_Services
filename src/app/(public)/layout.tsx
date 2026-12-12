@@ -31,7 +31,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
 
           {/* Compact mobile action + full desktop nav */}
           <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2.5 sm:text-sm">
-            <Link href="/quality" className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-slate-700 hover:bg-sky-50 md:inline-block">পানির মান</Link>
+            <Link href="/quality" className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-slate-700 hover:bg-sky-50 md:inline-block">পানির মান/ল্যাব রিপোর্ট</Link>
             <Link href="/objection" className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-slate-700 hover:bg-sky-50 md:inline-block">অভিযোগ বাক্স</Link>
             <Link href="/register" className="hidden whitespace-nowrap rounded-lg px-2 py-2 text-slate-700 hover:bg-sky-50 md:inline-block">নিবন্ধন</Link>
             {customer ? (
@@ -54,7 +54,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
 
       <footer className="border-t border-sky-100 bg-white pb-20 md:pb-0">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {s.businessName}, নাচোল, চাঁপাইনবাবগঞ্জ। ডেলিভারি: সকাল ৮টা – রাত ৮টা।</p>
+          <p>© {s.businessName}, নাচোল, চাঁপাইনবাবগঞ্জ। ডেলিভারি: সকাল ৮টা – বিকাল ৫টা।</p>
           <p className="flex flex-wrap gap-4">
             <Link href="/policy" className="underline">ব্যবসায়িক নীতিমালা</Link>
             <Link href="/privacy" className="underline">গোপনীয়তা ও তথ্য মুছুন</Link>

@@ -37,7 +37,7 @@ export default async function BusinessPolicyPage() {
 
       {/* Live policy figures synced directly from Admin Settings */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="ডেলিভারির সময়" value="সকাল ৮টা – রাত ৮টা" sub="প্রতিদিন ৩টি স্লট" />
+        <Stat label="ডেলিভারির সময়" value="সকাল ৮টা – বিকাল ৫টা" sub="প্রতিদিন ৩টি স্লট" />
         <Stat
           label="ফেরতযোগ্য জামানত"
           value={s.depositPerJar > 0 ? taka(s.depositPerJar) : "নেই"}

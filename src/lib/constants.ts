@@ -12,9 +12,9 @@ export const CUSTOMER_TYPES = [
 export const INSTITUTION_TYPES = ["mess", "shop", "office", "ngo", "school", "hospital", "hotel"];
 
 export const SLOTS = [
-  { value: "morning", label: "সকাল (৮টা–১২টা)", short: "সকাল" },
-  { value: "noon", label: "দুপুর (১২টা–৪টা)", short: "দুপুর" },
-  { value: "evening", label: "বিকাল (৪টা–৮টা)", short: "বিকাল" },
+  { value: "morning", label: "সকাল (৮টা–১১টা)", short: "সকাল" },
+  { value: "noon", label: "দুপুর (১১টা–২টা)", short: "দুপুর" },
+  { value: "evening", label: "বিকাল (২টা–৫টা)", short: "বিকাল" },
 ] as const;
 
 export const WATER_SOURCES = [
